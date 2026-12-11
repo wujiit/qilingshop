@@ -117,7 +117,7 @@ class QilingShop_Shortcodes {
         ?>
         <div class="qilingshop-recharge">
             <h3><?php _e('积分充值', 'qilingshop'); ?></h3>
-            <p class="recharge-tips"><?php echo sprintf(__('1元 = %d %s', 'qilingshop'), $ratio, $points_name); ?></p>
+            <p class="recharge-tips"><?php echo 'CNY' === qilingshop_get_base_currency() ? sprintf(__('1元 = %d %s', 'qilingshop'), $ratio, $points_name) : sprintf('%s1 = %d %s', esc_html(qilingshop_get_currency_symbol()), $ratio, esc_html($points_name)); ?></p>
             
             <?php if (!empty($bonus_rules)): ?>
             <div class="recharge-bonus-rules">
@@ -128,9 +128,9 @@ class QilingShop_Shortcodes {
                         <?php 
                         // 显示金额区间
                         if ($rule->max_amount) {
-                            $range = sprintf(__('充值 ¥%s - ¥%s', 'qilingshop'), number_format($rule->min_amount), number_format($rule->max_amount));
+                            $range = qilingshop_localize_currency_text(sprintf(__('充值 ¥%s - ¥%s', 'qilingshop'), number_format($rule->min_amount), number_format($rule->max_amount)));
                         } else {
-                            $range = sprintf(__('充值 ¥%s 以上', 'qilingshop'), number_format($rule->min_amount));
+                            $range = qilingshop_localize_currency_text(sprintf(__('充值 ¥%s 以上', 'qilingshop'), number_format($rule->min_amount)));
                         }
                         
                         // 显示奖励
@@ -541,6 +541,10 @@ class QilingShop_Shortcodes {
         global $post;
         
         if (!$post) return '';
+
+        if (function_exists('qilingshop_points_resource_enabled') && !qilingshop_points_resource_enabled($post->ID)) {
+            return do_shortcode($content);
+        }
         
         $resource = QilingShop_Resource::instance();
         $price = $resource->get_points_price($post->ID, 'view');

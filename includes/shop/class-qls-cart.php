@@ -357,6 +357,9 @@ class QLS_Cart {
             $item->vip_level_id = (int) ($effective_price['vip_level_id'] ?? 0);
             $item->price_source = isset($effective_price['price_source']) ? (string) $effective_price['price_source'] : 'base';
             $item->subtotal = $item->price * $item->quantity;
+            if (function_exists('qls_shop_translations') && !empty($sku->attr_values) && is_array($sku->attr_values)) {
+                $item->display_attr_values = qls_shop_translations()->translate_cart_attrs_for_display($sku->attr_values, (int) $item->product_id);
+            }
 
             $result[] = $item;
         }

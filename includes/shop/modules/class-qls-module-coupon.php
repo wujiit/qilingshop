@@ -520,13 +520,13 @@ class QLS_Module_Coupon extends QLS_Module_Base {
         $amount = floatval($coupon->discount_value);
         if ($amount >= 1) {
             return [
-                'amount' => '¥' . intval($amount),
+                'amount' => (function_exists('qilingshop_get_currency_symbol') ? qilingshop_get_currency_symbol() : '¥') . intval($amount),
                 'unit'   => '',
             ];
         }
 
         return [
-            'amount' => '¥' . $amount,
+            'amount' => (function_exists('qilingshop_get_currency_symbol') ? qilingshop_get_currency_symbol() : '¥') . $amount,
             'unit'   => '',
         ];
     }
@@ -542,7 +542,7 @@ class QLS_Module_Coupon extends QLS_Module_Base {
             return __('无门槛', 'qilingshop');
         }
 
-        return sprintf(__('满%s可用', 'qilingshop'), '¥' . number_format($coupon->min_amount, 0));
+        return sprintf(__('满%s可用', 'qilingshop'), (function_exists('qilingshop_get_currency_symbol') ? qilingshop_get_currency_symbol() : '¥') . number_format($coupon->min_amount, 0));
     }
 
     /**

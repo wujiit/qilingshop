@@ -182,7 +182,7 @@ if ($has_group) {
                     <div class="qls-group-product-info">
                         <h3 class="qls-product-title"><?php echo esc_html($product->title); ?></h3>
                         <div class="qls-price-row">
-                            <span class="qls-group-price">¥<?php echo number_format($group->group_price, 2); ?></span>
+                            <span class="qls-group-price"><?php echo esc_html(qilingshop_format_price($group->group_price)); ?></span>
                             <span class="qls-group-label"><?php printf(esc_html__('%s人团', 'qilingshop'), esc_html($group->target_size)); ?></span>
                         </div>
                     </div>
@@ -259,7 +259,7 @@ if ($has_group) {
                                 <span><?php echo $h_group->target_size; ?><?php _e('人团', 'qilingshop'); ?></span>
                             </div>
                         </div>
-                        <div class="qls-history-price">¥<?php echo number_format($h_group->group_price, 2); ?></div>
+                        <div class="qls-history-price"><?php echo esc_html(qilingshop_format_price($h_group->group_price)); ?></div>
                     </a>
                     <?php endforeach; ?>
                 </div>
@@ -346,7 +346,7 @@ jQuery(document).ready(function($) {
         if (navigator.share) {
             navigator.share({
                 title: '<?php echo esc_js($product->title); ?>',
-                text: '<?php printf(esc_js(__('邀请参与 %s 的拼团，仅需 ¥%s', 'qilingshop')), $product->title, number_format($group->group_price, 2)); ?>',
+                text: '<?php echo esc_js(qilingshop_localize_currency_text(sprintf(__('邀请参与 %s 的拼团，仅需 ¥%s', 'qilingshop'), $product->title, number_format($group->group_price, qilingshop_get_currency_decimals())))); ?>',
                 url: shareUrl
             });
         } else {

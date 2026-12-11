@@ -11,7 +11,7 @@ wp_enqueue_script('qls-coupon-selector', QILINGSHOP_URL . 'static/js/coupon-sele
 wp_localize_script('qls-coupon-selector', 'qlsCoupon', [
     'ajaxUrl' => admin_url('admin-ajax.php'),
     'nonce'   => wp_create_nonce('qls_coupon_nonce'),
-    'currency' => '¥',
+    'currency' => function_exists('qilingshop_get_currency_symbol') ? qilingshop_get_currency_symbol() : '¥',
     'i18n' => qilingshop_get_coupon_selector_i18n(),
 ]);
 
@@ -266,11 +266,11 @@ qls_shop_public()->get_shop_header(__('结账', 'qilingshop'));
                             <span class="item-sku"><?php echo esc_html(implode(' / ', (array)$sku_attrs)); ?></span>
                             <?php endif; ?>
                         </div>
-                        <span class="item-price">¥<?php echo number_format($price, 2); ?></span>
+                        <span class="item-price"><?php echo esc_html(qilingshop_format_price($price)); ?></span>
                         <div class="item-qty-selector is-static">
                             <input type="number" class="qls-checkout-qty" value="<?php echo esc_attr($quantity); ?>" min="1" disabled>
                         </div>
-                        <span class="item-subtotal">¥<?php echo number_format($subtotal, 2); ?></span>
+                        <span class="item-subtotal"><?php echo esc_html(qilingshop_format_price($subtotal)); ?></span>
                     </div>
                     <?php endforeach; ?>
                 <?php else: ?>
@@ -283,17 +283,18 @@ qls_shop_public()->get_shop_header(__('结账', 'qilingshop'));
                         <img src="<?php echo esc_url($img); ?>" alt="" class="item-thumb">
                         <div class="item-info">
                             <a href="<?php echo esc_url(qls_shop_public()->get_product_url($item->product)); ?>" target="_blank" class="item-title"><?php echo esc_html($item->product->title); ?></a>
-                            <?php if (!empty($item->sku->attr_values)): ?>
-                            <span class="item-sku"><?php echo esc_html(implode(' / ', (array)$item->sku->attr_values)); ?></span>
+                            <?php $chk_display_attrs = !empty($item->display_attr_values) ? (array) $item->display_attr_values : (array) ($item->sku->attr_values ?? []); ?>
+                            <?php if (!empty($chk_display_attrs)): ?>
+                            <span class="item-sku"><?php echo esc_html(implode(' / ', $chk_display_attrs)); ?></span>
                             <?php endif; ?>
                         </div>
-                        <span class="item-price">¥<?php echo number_format($item->price, 2); ?></span>
+                        <span class="item-price"><?php echo esc_html(qilingshop_format_price($item->price)); ?></span>
                         <div class="item-qty-selector">
                             <button type="button" class="qls-qty-minus" aria-label="<?php esc_attr_e('减少数量', 'qilingshop'); ?>">-</button>
                             <input type="number" class="qls-cart-qty qls-checkout-qty" data-item="<?php echo esc_attr($item->id); ?>" value="<?php echo esc_attr($item->quantity); ?>" min="1" max="<?php echo esc_attr($item->sku->stock); ?>">
                             <button type="button" class="qls-qty-plus" aria-label="<?php esc_attr_e('增加数量', 'qilingshop'); ?>">+</button>
                         </div>
-                        <span class="item-subtotal">¥<?php echo number_format($item->subtotal, 2); ?></span>
+                        <span class="item-subtotal"><?php echo esc_html(qilingshop_format_price($item->subtotal)); ?></span>
                         <button type="button" class="qls-remove-checkout-item" data-item="<?php echo esc_attr($item->id); ?>" title="<?php _e('删除', 'qilingshop'); ?>">
                             <span class="dashicons dashicons-trash"></span>
                         </button>
@@ -500,13 +501,13 @@ qls_shop_public()->get_shop_header(__('结账', 'qilingshop'));
         <div class="qls-checkout-section qls-order-summary">
             <div class="summary-row">
                 <span><?php _e('商品金额:', 'qilingshop'); ?></span>
-                <span>¥<?php echo number_format($totals['total_amount'], 2); ?></span>
+                <span><?php echo esc_html(qilingshop_format_price($totals['total_amount'])); ?></span>
             </div>
 
             <div class="summary-row">
                 <span><?php _e('运费:', 'qilingshop'); ?></span>
                 <?php if ($is_group_order): ?>
-                    <span style="color: #46b450;">¥<?php echo number_format($shipping_fee, 2); ?></span>
+                    <span style="color: #46b450;"><?php echo esc_html(qilingshop_format_price($shipping_fee)); ?></span>
                 <?php elseif ($is_virtual_only): ?>
                     <span id="qls-shipping-fee" style="color: #46b450;"><?php _e('免运费', 'qilingshop'); ?></span>
                 <?php else: ?>
@@ -516,13 +517,13 @@ qls_shop_public()->get_shop_header(__('结账', 'qilingshop'));
             
             <div class="summary-row qls-coupon-discount-row" id="qls-coupon-discount-row" style="display:none;">
                 <span><?php _e('优惠券折扣:', 'qilingshop'); ?></span>
-                <span id="qls-coupon-discount" class="discount-amount">-¥0.00</span>
+                <span id="qls-coupon-discount" class="discount-amount">-<?php echo esc_html(qilingshop_format_price(0)); ?></span>
             </div>
             
             <div class="summary-row total">
                 <span><?php _e('应付总额:', 'qilingshop'); ?></span>
                 <div class="total-values">
-                    <span class="total-amount" id="qls-total-amount">¥<?php echo number_format($is_group_order ? $final_amount : $totals['total_amount'], 2); ?></span>
+                    <span class="total-amount" id="qls-total-amount"><?php echo esc_html(qilingshop_format_price($is_group_order ? $final_amount : $totals['total_amount'])); ?></span>
                 </div>
             </div>
         </div>

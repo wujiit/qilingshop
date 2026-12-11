@@ -15316,3 +15316,156 @@ msgstr "VIP Free Download"
 #: includes/shop/class-qls-shop-ticket.php:150
 msgid "WebP 图片"
 msgstr "WebP Image"
+
+msgid "启灵商城依赖提示"
+msgstr "Qiling Shop Dependency Notice"
+
+msgid "启灵商城 - 主题环境检测"
+msgstr "Qiling Shop - Theme Environment Check"
+
+msgid "未检测到启灵主题，商城专属功能已暂停加载。"
+msgstr "Qiling Theme not detected; shop-specific features are paused."
+
+msgid "启灵商城是专为启灵主题深度打造的配套电商生态插件。为了确保前台界面渲染、会员体系与装修组件正常工作，请先启用启灵母主题或启灵子主题（qiling-child）。"
+msgstr "Qiling Shop is an official e-commerce companion plugin built for Qiling Theme. To ensure proper storefront rendering, membership features, and page builder blocks, please activate Qiling parent or child theme (qiling-child)."
+
+msgid "前往【外观 - 主题】激活启灵主题"
+msgstr "Go to [Appearance - Themes] to activate Qiling Theme"
+
+msgid "需激活启灵主题"
+msgstr "Qiling Theme activation required"
+
+msgid "%d条"
+msgstr "%d items"
+
+msgid "锁"
+msgstr "L"
+
+msgid "券"
+msgstr "C"
+
+msgid "卡"
+msgstr "P"
+
+msgid "%s抬头"
+msgstr "%s Title"
+
+msgid "(规格/属性译文)"
+msgstr "(Attributes / Spec Translation)"
+
+msgid "多语言模块未加载"
+msgstr "Multilingual module is not loaded"
+
+msgid "对象不存在"
+msgstr "Object does not exist"
+
+msgid "译文数据格式无效"
+msgstr "Invalid translation payload format"
+
+msgid "保存译文失败，请检查目标语言是否有效"
+msgstr "Failed to save translation, please verify the target language"
+
+msgid "多语言译文已保存"
+msgstr "Multilingual translation saved"
+
+msgid "删除译文失败"
+msgstr "Failed to delete translation"
+
+msgid "已删除该语言译文"
+msgstr "Translation for this language deleted"
+
+msgid "Web 多语言展示译文"
+msgstr "Web Multilingual Display Translations"
+
+msgid "仅影响 Web 网页端对应语言前台展示，不修改商品主表及小程序内容，SKU 原始匹配键保持不变。"
+msgstr "Applies only to Web frontend display per language. Core product tables, Mini Program APIs, and raw SKU matching keys remain unchanged."
+
+msgid "使用 AI 批量翻译"
+msgstr "Batch Translate with AI"
+
+msgid "目标语言："
+msgstr "Target Language:"
+
+msgid "读取/刷新译文"
+msgstr "Load / Refresh Translation"
+
+msgid "品牌 / 型号"
+msgstr "Brand / Model"
+
+msgid "品牌"
+msgstr "Brand"
+
+msgid "型号"
+msgstr "Model"
+
+msgid "商品详情 (HTML)"
+msgstr "Product Description (HTML)"
+
+msgid "特色标签（逗号分隔）"
+msgstr "Feature Tags (comma separated)"
+
+msgid "规格参数表"
+msgstr "Specification Parameters"
+
+msgid "规格与版本展示名"
+msgstr "Attribute & Version Display Labels"
+
+msgid "保存该语言译文"
+msgstr "Save Translation"
+
+msgid "删除此语言译文"
+msgstr "Delete Translation"
+
+msgid "人民币 (CNY ¥)"
+msgstr "Chinese Yuan (CNY ¥)"
+
+msgid "美元 (USD $)"
+msgstr "US Dollar (USD $)"
+
+msgid "欧元 (EUR €)"
+msgstr "Euro (EUR €)"
+
+msgid "英镑 (GBP £)"
+msgstr "British Pound (GBP £)"
+
+msgid "日元 (JPY ¥)"
+msgstr "Japanese Yen (JPY ¥)"
+
+msgid "港币 (HKD HK$)"
+msgstr "Hong Kong Dollar (HKD HK$)"
+
+msgid "澳元 (AUD A$)"
+msgstr "Australian Dollar (AUD A$)"
+
+msgid "加元 (CAD C$)"
+msgstr "Canadian Dollar (CAD C$)"
+
+msgid "新加坡元 (SGD S$)"
+msgstr "Singapore Dollar (SGD S$)"
+
+msgid "沙特里亚尔 (SAR)"
+msgstr "Saudi Riyal (SAR)"
+
+msgid "阿联酋迪拉姆 (AED)"
+msgstr "UAE Dirham (AED)"
+
+msgid "韩元 (KRW ₩)"
+msgstr "South Korean Won (KRW ₩)"
+
+msgid "店铺基准币种"
+msgstr "Store Base Currency"
+
+msgid "设置商品定价使用的基准币种（国内站默认 CNY；纯海外美元站可设为 USD，当与 Stripe/PayPal 结算币种一致时将自动按 1:1 原价直结，不走换汇）。"
+msgstr "Set the base currency used for product pricing (default CNY; overseas stores can set USD to settle 1:1 with Stripe/PayPal without conversion)."
+
+msgid "三位 ISO 币种代码（默认 USD，支持 EUR / GBP / AUD / CAD / HKD / JPY / SGD 等）。若与店铺基准币种一致，将按 1:1 原价直结。"
+msgstr "3-letter ISO currency code (default USD; supports EUR, GBP, AUD, CAD, HKD, JPY, SGD, etc.). Settles 1:1 if it matches the store base currency."
+
+msgid "仅在店铺基准币种与 PayPal 结算币种不同时生效（如 CNY→USD 填 7）。"
+msgstr "Only applies when the store base currency differs from the PayPal settlement currency (e.g., enter 7 for CNY to USD)."
+
+msgid "默认 USD，支持 EUR / GBP / AUD / CAD / JPY 等；与店铺基准币种一致时 1:1 原价直结。"
+msgstr "Default USD; supports EUR, GBP, AUD, CAD, JPY, etc. Settles 1:1 when matching the store base currency."
+
+msgid "仅在店铺基准币种与结算币种不同时生效（如 CNY→USD 填 7）。"
+msgstr "Only applies when the store base currency differs from the settlement currency (e.g., enter 7 for CNY to USD)."

@@ -410,10 +410,12 @@ class QLS_Module_Product_List extends QLS_Module_Base {
             $max_price = isset($product->max_price) ? floatval($product->max_price) : 0;
             
             // Just show "From ¥XXX" or range "¥XXX - ¥YYY"? Usually just show min price for card.
+            $currency_sym = function_exists('qilingshop_get_currency_symbol') ? qilingshop_get_currency_symbol() : '¥';
+            $currency_dec = function_exists('qilingshop_get_currency_decimals') ? qilingshop_get_currency_decimals() : 2;
             if ($max_price > $min_price) {
-                $price_html = '<div class="qls-p-price"><span>¥</span>' . number_format($min_price, 2) . ' - <span>¥</span>' . number_format($max_price, 2) . '</div>';
+                $price_html = '<div class="qls-p-price"><span>' . esc_html($currency_sym) . '</span>' . number_format($min_price, $currency_dec) . ' - <span>' . esc_html($currency_sym) . '</span>' . number_format($max_price, $currency_dec) . '</div>';
             } else {
-                $price_html = '<div class="qls-p-price"><span>¥</span>' . number_format($min_price, 2) . '</div>';
+                $price_html = '<div class="qls-p-price"><span>' . esc_html($currency_sym) . '</span>' . number_format($min_price, $currency_dec) . '</div>';
             }
 
             if (!empty($product->points_price) && floatval($product->points_price) > 0) {

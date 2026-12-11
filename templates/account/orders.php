@@ -122,9 +122,9 @@ $total_pages = ceil($total / $per_page);
                         $points_name = qilingshop_get_points_name();
                         if ($o->price_rmb > 0) {
                             $final_price = ($o->final_price > 0) ? (float) $o->final_price : (float) $o->price_rmb;
-                            echo '<div class="qls-amount-main">¥' . number_format($final_price, 2) . '</div>';
+                            echo '<div class="qls-amount-main">' . esc_html(qilingshop_format_price($final_price)) . '</div>';
                             if ($o->discount_amount > 0) {
-                                echo '<div class="qls-amount-sub">' . sprintf(__('原价 ¥%s', 'qilingshop'), number_format((float) $o->price_rmb, 2)) . '</div>';
+                                echo '<div class="qls-amount-sub">' . esc_html(qilingshop_localize_currency_text(sprintf(__('原价 ¥%s', 'qilingshop'), number_format((float) $o->price_rmb, 2)))) . '</div>';
                                 echo '<div class="qls-amount-sub qls-amount-discount">-' . number_format((float) $o->discount_amount, 2) . '</div>';
                             }
                         } elseif ($o->price_points > 0) {

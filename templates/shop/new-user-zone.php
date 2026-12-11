@@ -72,9 +72,9 @@ qls_shop_public()->get_shop_header('', true);
                 $new_user_price = qls_product()->get_new_user_special_price($product);
                 $normal_price_text = '';
                 if ((float) $product->min_price === (float) $product->max_price) {
-                    $normal_price_text = '¥' . number_format((float) $product->min_price, 2);
+                    $normal_price_text = qilingshop_format_price((float) $product->min_price);
                 } else {
-                    $normal_price_text = '¥' . number_format((float) $product->min_price, 2) . ' - ¥' . number_format((float) $product->max_price, 2);
+                    $normal_price_text = qilingshop_format_price((float) $product->min_price) . ' - ' . qilingshop_format_price((float) $product->max_price);
                 }
                 ?>
                 <article class="qls-new-user-card qls-product-card">
@@ -95,7 +95,7 @@ qls_shop_public()->get_shop_header('', true);
                             <?php endif; ?>
 
                             <div class="qls-new-user-price-row">
-                                <span class="qls-new-user-price">¥<?php echo esc_html(number_format($new_user_price, 2)); ?></span>
+                                <span class="qls-new-user-price"><?php echo esc_html(qilingshop_format_price($new_user_price)); ?></span>
                                 <span class="qls-new-user-origin"><?php echo esc_html($normal_price_text); ?></span>
                             </div>
 

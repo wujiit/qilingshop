@@ -179,21 +179,38 @@ class QilingShop_Payment {
             return [];
         }
 
+        $base_currency = function_exists('qilingshop_get_base_currency') ? qilingshop_get_base_currency() : 'CNY';
+
         if ($gateway === 'paypal') {
+            $currency = sanitize_text_field((string) get_option('qilingshop_paypal_currency', 'USD'));
+            $currency = strtoupper($currency !== '' ? $currency : 'USD');
+            if (!preg_match('/^[A-Z]{3}$/', $currency)) {
+                $currency = 'USD';
+            }
+
+            $decimals = function_exists('qilingshop_get_currency_decimals') ? qilingshop_get_currency_decimals($currency) : 2;
+            $snapshot = [
+                'gateway'                => 'paypal',
+                'base_currency'          => $base_currency,
+                'settlement_currency'    => $currency,
+                'expected_base_amount'   => $amount,
+                'snapshot_created_at'    => current_time('mysql'),
+            ];
+
+            if ($currency === $base_currency) {
+                $snapshot['rate'] = 1.0;
+                $snapshot['expected_paid_amount'] = round($amount, $decimals);
+                return $snapshot;
+            }
+
             $rate = (float) get_option('qilingshop_paypal_rate', 7);
             if ($rate <= 0) {
                 $rate = 7.0;
             }
 
-            return [
-                'gateway'                => 'paypal',
-                'base_currency'          => 'CNY',
-                'settlement_currency'    => 'USD',
-                'rate'                   => round($rate, 6),
-                'expected_paid_amount'   => round($amount / $rate, 2),
-                'expected_base_amount'   => $amount,
-                'snapshot_created_at'    => current_time('mysql'),
-            ];
+            $snapshot['rate'] = round($rate, 6);
+            $snapshot['expected_paid_amount'] = round($amount / $rate, $decimals);
+            return $snapshot;
         }
 
         if ($gateway === 'stripe') {
@@ -203,17 +220,18 @@ class QilingShop_Payment {
                 $currency = 'USD';
             }
 
+            $decimals = function_exists('qilingshop_get_currency_decimals') ? qilingshop_get_currency_decimals($currency) : 2;
             $snapshot = [
                 'gateway'             => 'stripe',
-                'base_currency'       => 'CNY',
+                'base_currency'       => $base_currency,
                 'settlement_currency' => $currency,
                 'expected_base_amount' => $amount,
                 'snapshot_created_at' => current_time('mysql'),
             ];
 
-            if ($currency === 'CNY') {
+            if ($currency === $base_currency) {
                 $snapshot['rate'] = 1.0;
-                $snapshot['expected_paid_amount'] = $amount;
+                $snapshot['expected_paid_amount'] = round($amount, $decimals);
                 return $snapshot;
             }
 
@@ -223,7 +241,7 @@ class QilingShop_Payment {
             }
 
             $snapshot['rate'] = round($rate, 6);
-            $snapshot['expected_paid_amount'] = round($amount / $rate, 2);
+            $snapshot['expected_paid_amount'] = round($amount / $rate, $decimals);
 
             return $snapshot;
         }

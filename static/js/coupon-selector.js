@@ -14,11 +14,11 @@ var QLSCoupon = (function () {
     var config = {
         ajaxUrl: '/wp-admin/admin-ajax.php',
         nonce: '',
-        currency: '¥',
+        currency: (window.qlsCoupon && window.qlsCoupon.currency) || (window.qilingshop && window.qilingshop.currencySymbol) || (window.qlsShop && window.qlsShop.currencySymbol) || '¥',
         i18n: {
             select_coupon: 'Select coupon',
-            loading: '加载中...',
-            no_coupons: '暂无可用优惠券',
+            loading: 'Loading...',
+            no_coupons: 'No coupons available',
             confirm: 'Confirm',
             coupon_min_amount: 'Available over {currency}{amount}',
             coupon_no_threshold: 'No threshold'

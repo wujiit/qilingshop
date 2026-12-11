@@ -212,9 +212,16 @@ class QilingShop_Payment_Stripe {
                 return $snapshot_amount;
             }
 
+            $snapshot_base = strtolower((string) ($payment_snapshot['base_currency'] ?? ''));
+            if ($snapshot_base !== '' && $snapshot_base === $currency) {
+                $decimals = function_exists('qilingshop_get_currency_decimals') ? qilingshop_get_currency_decimals($currency) : 2;
+                return round((float) $amount_cny, $decimals);
+            }
+
             $snapshot_rate = isset($payment_snapshot['rate']) ? (float) $payment_snapshot['rate'] : 0.0;
-            if ($currency !== 'cny' && $snapshot_rate > 0) {
-                return round((float) $amount_cny / $snapshot_rate, 2);
+            if ($snapshot_rate > 0) {
+                $decimals = function_exists('qilingshop_get_currency_decimals') ? qilingshop_get_currency_decimals($currency) : 2;
+                return round((float) $amount_cny / $snapshot_rate, $decimals);
             }
         }
 
@@ -230,11 +237,13 @@ class QilingShop_Payment_Stripe {
      */
     private function convert_amount_from_cny($amount_cny, $currency) {
         $currency = strtolower((string) $currency);
-        if ($currency === 'cny') {
-            return round((float) $amount_cny, 2);
+        $base_currency = strtolower(function_exists('qilingshop_get_base_currency') ? qilingshop_get_base_currency() : 'CNY');
+        $decimals = function_exists('qilingshop_get_currency_decimals') ? qilingshop_get_currency_decimals($currency) : 2;
+        if ($currency === $base_currency) {
+            return round((float) $amount_cny, $decimals);
         }
 
-        return round((float) $amount_cny / $this->rate, 2);
+        return round((float) $amount_cny / $this->rate, $decimals);
     }
 
     /**

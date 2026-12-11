@@ -285,9 +285,7 @@ class QLS_Shop_Public {
                 
                 $min_price = $product->min_price;
                 $max_price = $product->max_price;
-                $price_html = ($max_price > $min_price) ? 
-                    '<span class="curr">¥' . $min_price . '</span>' : 
-                    '<span class="curr">¥' . $min_price . '</span>';
+                $price_html = '<span class="curr">' . esc_html(qilingshop_format_price($min_price)) . '</span>';
                 $points_price_html = '';
                 if (!empty($product->points_price) && floatval($product->points_price) > 0) {
                     $points_name = function_exists('qilingshop_get_points_name') ? qilingshop_get_points_name() : __('积分', 'qilingshop');
@@ -1423,11 +1421,17 @@ class QLS_Shop_Public {
         wp_localize_script('qls-shop-frontend', 'qlsShop', [
             'ajaxUrl'   => admin_url('admin-ajax.php'),
             'nonce'     => wp_create_nonce('qls_shop_nonce'),
+            'currentLang' => function_exists('qls_shop_translations') ? qls_shop_translations()->get_active_frontend_lang() : '',
+            'defaultLang' => function_exists('qls_shop_translations') ? qls_shop_translations()->get_default_lang() : 'zh',
+            'isMultilingual' => function_exists('qls_shop_translations') ? qls_shop_translations()->is_theme_multilingual_enabled() : false,
             'homeUrl'   => $this->translate_frontend_internal_url(home_url('/')),
             'cartUrl'   => $this->get_page_url('cart'),
             'checkoutUrl' => $this->get_page_url('checkout'),
             'assistDetailUrl' => $this->get_page_url('assist-detail'),
             'defaultPayment' => $default_payment,
+            'baseCurrency' => function_exists('qilingshop_get_base_currency') ? qilingshop_get_base_currency() : 'CNY',
+            'currencySymbol' => function_exists('qilingshop_get_currency_symbol') ? qilingshop_get_currency_symbol() : get_option('qilingshop_currency_symbol', '¥'),
+            'currencyDecimals' => function_exists('qilingshop_get_currency_decimals') ? qilingshop_get_currency_decimals() : 2,
             'showStock' => (bool) get_option('qls_shop_show_stock', true),
             'isLoggedIn' => is_user_logged_in(),
             'priceLoginRequired' => (bool) get_option('qls_shop_price_login_required', false),
@@ -1442,6 +1446,7 @@ class QLS_Shop_Public {
                 'load_failed' => __('加载失败', 'qilingshop'),
                 'network_error' => __('网络错误，请重试', 'qilingshop'),
                 'login_required' => __('请先登录', 'qilingshop'),
+                'login_price_required' => __('登录后查看价格', 'qilingshop'),
                 'select_product_spec' => __('请选择商品规格', 'qilingshop'),
                 'confirm_delete_title' => __('确认删除', 'qilingshop'),
                 'confirm_remove_product' => __('确定要删除该商品吗？', 'qilingshop'),
@@ -1469,7 +1474,7 @@ class QLS_Shop_Public {
                 'cancel_button' => __('取消', 'qilingshop'),
                 'saving' => __('保存中...', 'qilingshop'),
                 'save_failed' => __('保存失败', 'qilingshop'),
-                'coupon_discount_display' => __('已优惠 ¥{amount}', 'qilingshop'),
+                'coupon_discount_display' => function_exists('qilingshop_localize_currency_text') ? qilingshop_localize_currency_text(__('已优惠 ¥{amount}', 'qilingshop')) : __('已优惠 ¥{amount}', 'qilingshop'),
                 'virtual_no_shipping_address' => __('虚拟商品无需收货地址', 'qilingshop'),
                 'select_payment_method' => __('请选择支付方式', 'qilingshop'),
                 'enter_contact_name' => __('请填写联系人姓名', 'qilingshop'),
@@ -1490,7 +1495,7 @@ class QLS_Shop_Public {
                 'assist_active_title' => __('已有进行中活动', 'qilingshop'),
                 'go_view' => __('去查看', 'qilingshop'),
                 'assisting' => __('助力中...', 'qilingshop'),
-                'assist_success_cut' => __('助力成功，已减 ¥{amount}', 'qilingshop'),
+                'assist_success_cut' => function_exists('qilingshop_localize_currency_text') ? qilingshop_localize_currency_text(__('助力成功，已减 ¥{amount}', 'qilingshop')) : __('助力成功，已减 ¥{amount}', 'qilingshop'),
                 'assist_failed' => __('助力失败', 'qilingshop'),
                 'creating_order' => __('创建订单中...', 'qilingshop'),
                 'create_payment_order_failed' => __('创建支付订单失败', 'qilingshop'),
@@ -2464,7 +2469,11 @@ class QLS_Shop_Public {
         $category_slug = get_query_var('qls_category');
 
         if ($product_slug) {
-            // 商品详情页在 product-single 模板中统一输出完整 SEO/OG 标签，避免重复注入
+            // 商品详情页的 meta/title/OG 由 product-single 输出，这里仅补充虚拟页 hreflang
+            $product = qls_product()->get_by_slug($product_slug);
+            if ($product && function_exists('qls_shop_translations')) {
+                qls_shop_translations()->output_alternate_hreflang_links('product', (int) $product->id);
+            }
             return;
         }
 
@@ -2485,6 +2494,16 @@ class QLS_Shop_Public {
         }
         if ($keywords) {
             echo '<meta name="keywords" content="' . esc_attr($keywords) . '" />' . "\n";
+        }
+
+        if ($category_slug && !empty($category) && is_object($category)) {
+            $category_url = $this->get_category_url($category);
+            if ($category_url !== '') {
+                echo '<link rel="canonical" href="' . esc_url($category_url) . '">' . "\n";
+            }
+            if (function_exists('qls_shop_translations')) {
+                qls_shop_translations()->output_alternate_hreflang_links('category', (int) $category->id);
+            }
         }
     }
 

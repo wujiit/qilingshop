@@ -782,7 +782,7 @@
             var guestContactHtml = '';
             if (isGuest) {
                 guestContactHtml = '<div class="qpm-guest-contact-section">' +
-                    '<div class="qpm-section-title"><span class="qpm-section-icon">锁</span><span>' + text('orderQueryVerification', '订单查询验证') + '</span></div>' +
+                    '<div class="qpm-section-title"><span class="qpm-section-icon">' + QilingShop.escapeHtml(text('iconLock', '锁')) + '</span><span>' + text('orderQueryVerification', '订单查询验证') + '</span></div>' +
                     '<div class="qpm-guest-contact-desc">' + text('guestContactDesc', '游客购买请填写手机号或邮箱，便于后续查询订单。') + '</div>' +
                     '<div class="qpm-guest-contact-grid">' +
                     '<input type="text" id="qpm-guest-phone" placeholder="' + QilingShop.escapeHtml(text('phoneOptional', '手机号（可选）')) + '" autocomplete="off">' +
@@ -792,6 +792,7 @@
             }
 
             // 构建弹窗结构
+            var currencySymbol = (typeof qilingshop !== 'undefined' && qilingshop.currencySymbol) ? qilingshop.currencySymbol : '¥';
             var html = '<div id="qilingshop-gateway-modal" class="qpm-modal-overlay">' +
                 '<div class="qpm-modal">' +
                 // 头部
@@ -805,13 +806,13 @@
                 // 资源信息
                 '<div class="qpm-resource-info">' +
                 '<div class="qpm-resource-title">' + QilingShop.escapeHtml(resourceDisplayTitle) + '</div>' +
-                '<div class="qpm-resource-price">¥<span id="qpm-original-price">' + price.toFixed(2) + '</span></div>' +
+                '<div class="qpm-resource-price">' + QilingShop.escapeHtml(currencySymbol) + '<span id="qpm-original-price">' + price.toFixed(2) + '</span></div>' +
                 '</div>' +
 
                 // 优惠券区域
                 '<div class="qpm-coupon-section">' +
                 '<button type="button" id="qpm-coupon-toggle" class="qpm-coupon-toggle" aria-expanded="false">' +
-                '<span class="qpm-coupon-toggle-main"><span class="qpm-section-icon">券</span><span class="qpm-coupon-toggle-title">' + text('coupon', '优惠券') + '</span></span>' +
+                '<span class="qpm-coupon-toggle-main"><span class="qpm-section-icon">' + QilingShop.escapeHtml(text('iconCoupon', '券')) + '</span><span class="qpm-coupon-toggle-title">' + text('coupon', '优惠券') + '</span></span>' +
                 '<span class="qpm-coupon-toggle-meta" id="qpm-coupon-status">' + text('loading', '加载中...') + '</span>' +
                 '<span class="qpm-coupon-chevron">⌄</span>' +
                 '</button>' +
@@ -835,7 +836,7 @@
 
                 // 支付方式
                 '<div class="qpm-gateway-section">' +
-                '<div class="qpm-section-title"><span class="qpm-section-icon">卡</span><span>' + text('paymentMethod', '支付方式') + '</span></div>' +
+                '<div class="qpm-section-title"><span class="qpm-section-icon">' + QilingShop.escapeHtml(text('iconCard', '卡')) + '</span><span>' + text('paymentMethod', '支付方式') + '</span></div>' +
                 '<div class="qpm-gateway-list">' + gatewayHtml + '</div>' +
                 '</div>' +
 
@@ -843,22 +844,22 @@
                 '<div class="qpm-price-summary">' +
                 '<div class="qpm-price-row">' +
                 '<span>' + text('productAmount', '商品金额') + '</span>' +
-                '<span>¥' + price.toFixed(2) + '</span>' +
+                '<span>' + QilingShop.escapeHtml(currencySymbol) + price.toFixed(2) + '</span>' +
                 '</div>' +
                 '<div class="qpm-price-row qpm-discount-row" id="qpm-discount-row" style="display:none;">' +
                 '<span>' + text('coupon', '优惠券') + '</span>' +
-                '<span class="qpm-discount-value" id="qpm-discount-display">-¥0.00</span>' +
+                '<span class="qpm-discount-value" id="qpm-discount-display">-' + QilingShop.escapeHtml(currencySymbol) + '0.00</span>' +
                 '</div>' +
                 '<div class="qpm-price-row qpm-total-row">' +
                 '<span>' + text('finalAmount', '应付金额') + '</span>' +
-                '<span class="qpm-total-value" id="qpm-final-price">¥' + price.toFixed(2) + '</span>' +
+                '<span class="qpm-total-value" id="qpm-final-price">' + QilingShop.escapeHtml(currencySymbol) + price.toFixed(2) + '</span>' +
                 '</div>' +
                 '</div>' +
                 '</div>' +
 
                 // 按钮
                 '<div class="qpm-actions">' +
-                '<button type="button" id="qilingshop-gateway-confirm" class="qpm-btn-confirm">' + formatText('payNowAmount', { amount: '<span id="qpm-btn-price">' + price.toFixed(2) + '</span>' }, 'Pay now ¥{amount}') + '</button>' +
+                '<button type="button" id="qilingshop-gateway-confirm" class="qpm-btn-confirm">' + formatText('payNowAmount', { amount: '<span id="qpm-btn-price">' + price.toFixed(2) + '</span>' }, 'Pay now ' + currencySymbol + '{amount}') + '</button>' +
                 '</div>' +
                 '</div>' +
                 '</div>';
@@ -941,7 +942,7 @@
             function updateCouponStatus() {
                 var statusText = '';
                 if (selectedCoupon) {
-                    statusText = '-¥' + currentDiscount.toFixed(2);
+                    statusText = '-' + currencySymbol + currentDiscount.toFixed(2);
                 } else if (availableCouponCount > 0) {
                     statusText = formatText('availableCouponsCount', { count: availableCouponCount }, '{count} 张可用');
                 } else {
@@ -972,13 +973,13 @@
                     $('#qpm-btn-price').text('0.00');
                     $('#qilingshop-gateway-confirm').text(text('getNow', '立即领取'));
                 } else {
-                    $('#qpm-final-price').text('¥' + finalPrice.toFixed(2));
+                    $('#qpm-final-price').text(currencySymbol + finalPrice.toFixed(2));
                     $('#qpm-btn-price').text(finalPrice.toFixed(2));
-                    $('#qilingshop-gateway-confirm').html(formatText('payNowAmount', { amount: '<span id="qpm-btn-price">' + finalPrice.toFixed(2) + '</span>' }, 'Pay now ¥{amount}'));
+                    $('#qilingshop-gateway-confirm').html(formatText('payNowAmount', { amount: '<span id="qpm-btn-price">' + finalPrice.toFixed(2) + '</span>' }, 'Pay now ' + currencySymbol + '{amount}'));
                 }
 
                 if (currentDiscount > 0) {
-                    $('#qpm-discount-display').text('-¥' + currentDiscount.toFixed(2));
+                    $('#qpm-discount-display').text('-' + currencySymbol + currentDiscount.toFixed(2));
                     $('#qpm-discount-row').show();
                 } else {
                     $('#qpm-discount-row').hide();
@@ -1023,9 +1024,9 @@
                             if (!isDisabled) {
                                 availableCouponCount++;
                             }
-                            var valueText = c.discount_type === 'fixed' ? '¥' + parseInt(c.discount_value) : c.discount_value + '%';
+                            var valueText = c.discount_type === 'fixed' ? currencySymbol + parseInt(c.discount_value) : c.discount_value + '%';
                             var typeText = c.discount_type === 'fixed' ? text('fixedCoupon', '满减券') : text('discountCoupon', '折扣券');
-                            var limitText = c.min_amount > 0 ? formatText('couponMinAmount', { amount: parseInt(c.min_amount) }, '满 ¥{amount} 可用') : text('noThreshold', '无门槛');
+                            var limitText = c.min_amount > 0 ? formatText('couponMinAmount', { amount: parseInt(c.min_amount) }, '满 ' + currencySymbol + '{amount} 可用') : text('noThreshold', '无门槛');
                             var couponName = QilingShop.escapeHtml(c.name || '');
                             var couponDesc = QilingShop.escapeHtml(c.description || '');
                             var invalidReason = QilingShop.escapeHtml(c.invalid_reason || '');
@@ -1079,7 +1080,7 @@
                                 $('#qpm-coupon-claim-id').val(selectedCoupon.claim_id);
                                 $('#qpm-discount-amount').val(currentDiscount);
                                 $('#qpm-selected-coupon .qpm-coupon-name').text(selectedCoupon.name);
-                                $('#qpm-selected-coupon .qpm-coupon-discount').text('-¥' + currentDiscount.toFixed(2));
+                                $('#qpm-selected-coupon .qpm-coupon-discount').text('-' + currencySymbol + currentDiscount.toFixed(2));
                                 $('#qpm-selected-coupon').css('display', 'flex');
                                 updateCouponStatus();
                                 setCouponPanelOpen(false);

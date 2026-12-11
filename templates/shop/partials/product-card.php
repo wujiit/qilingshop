@@ -52,9 +52,9 @@ $product_url = qls_shop_public()->get_product_url($product);
                 <span class="price-login-required"><?php _e('登录后查看价格', 'qilingshop'); ?></span>
                 <?php else: ?>
                 <?php if ($product->min_price == $product->max_price): ?>
-                <span class="price">¥<?php echo number_format($product->min_price, 2); ?></span>
+                <span class="price"><?php echo esc_html(qilingshop_format_price($product->min_price)); ?></span>
                 <?php else: ?>
-                <span class="price">¥<?php echo number_format($product->min_price, 2); ?> - ¥<?php echo number_format($product->max_price, 2); ?></span>
+                <span class="price"><?php echo esc_html(qilingshop_format_price($product->min_price)); ?> - <?php echo esc_html(qilingshop_format_price($product->max_price)); ?></span>
                 <?php endif; ?>
                 <?php if (!empty($product->points_price) && floatval($product->points_price) > 0): ?>
                 <?php $points_name = function_exists('qilingshop_get_points_name') ? qilingshop_get_points_name() : __('积分', 'qilingshop'); ?>

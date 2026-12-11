@@ -787,6 +787,7 @@ class QilingShop_Activator {
             // 基础设置
             'qilingshop_points_name' => '积分',
             'qilingshop_points_ratio' => 10,  // 1元 = 10积分
+            'qilingshop_base_currency' => 'CNY',
             'qilingshop_currency_symbol' => '¥',
             'qilingshop_page_order_query' => 0,
             'qls_shop_page_order_query' => 0,
@@ -971,6 +972,7 @@ class QilingShop_Activator {
             'qilingshop_stripe_publishable_key' => '',
             'qilingshop_stripe_secret_key' => '',
             'qilingshop_stripe_webhook_secret' => '',
+            'qilingshop_paypal_currency' => 'USD',
             'qilingshop_stripe_currency' => 'usd',
             'qilingshop_stripe_rate' => 7,
             
@@ -988,6 +990,7 @@ class QilingShop_Activator {
             'qilingshop_default_price' => 0,
             'qilingshop_default_vip_discount' => 'none',
             'qilingshop_post_types' => ['post'],
+            'qilingshop_excluded_resource_categories' => [],
         ];
 
         foreach ($default_options as $key => $value) {

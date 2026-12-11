@@ -140,9 +140,19 @@ class QLS_Product {
         if (isset($args['keyword']) && $args['keyword'] !== '') {
             global $wpdb;
             $like = '%' . $wpdb->esc_like((string) $args['keyword']) . '%';
-            $conditions[] = '(' . $column('title') . ' LIKE %s OR ' . $column('subtitle') . ' LIKE %s)';
+            $kw_clause = $column('title') . ' LIKE %s OR ' . $column('subtitle') . ' LIKE %s';
             $params[] = $like;
             $params[] = $like;
+
+            if (function_exists('qls_shop_translations') && qls_shop_translations()->should_apply_frontend_translation()) {
+                $t_table = $this->db->get_table('translations');
+                $active_lang = qls_shop_translations()->get_active_frontend_lang();
+                $kw_clause .= " OR EXISTS (SELECT 1 FROM {$t_table} qls_tr WHERE qls_tr.object_type = 'product' AND qls_tr.object_id = " . $column('id') . " AND qls_tr.lang = %s AND qls_tr.status = 'published' AND qls_tr.payload LIKE %s)";
+                $params[] = $active_lang;
+                $params[] = $like;
+            }
+
+            $conditions[] = '(' . $kw_clause . ')';
         }
 
         if (isset($args['status']) && $args['status'] !== '') {
@@ -546,6 +556,10 @@ class QLS_Product {
             $this->db->commit();
 
             if ($result) {
+                if (function_exists('qls_shop_translations')) {
+                    qls_shop_translations()->delete_translation('product', (int) $id);
+                    qls_shop_translations()->delete_translation('product_attr', (int) $id);
+                }
                 do_action('qls_shop_product_deleted', $id);
                 $this->bump_cache_version();
             }
@@ -580,7 +594,8 @@ class QLS_Product {
                     return null;
                 }
 
-                return $this->hydrate_product_media($cached, $with_skus, $with_attrs);
+                $hydrated = $this->hydrate_product_media($cached, $with_skus, $with_attrs);
+                return $this->maybe_apply_web_translation($hydrated, $with_attrs);
             }
         }
 
@@ -601,7 +616,7 @@ class QLS_Product {
         }
 
         if ($with_attrs) {
-            $product->attributes = $this->get_attributes($id);
+            $product->attributes = $this->fetch_attributes_raw($id);
         }
 
         $product = $this->hydrate_product_media($product, $with_skus, $with_attrs);
@@ -610,7 +625,7 @@ class QLS_Product {
             wp_cache_set($cache_key, $product, 'qls_shop', $this->get_cache_ttl('single'));
         }
 
-        return $product;
+        return $this->maybe_apply_web_translation($product, $with_attrs);
     }
 
     /**
@@ -630,7 +645,7 @@ class QLS_Product {
                     return null;
                 }
 
-                return $this->hydrate_product_media($cached);
+                return $this->maybe_apply_web_translation($this->hydrate_product_media($cached), false);
             }
         }
 
@@ -649,7 +664,7 @@ class QLS_Product {
             wp_cache_set($cache_key, $product, 'qls_shop', $this->get_cache_ttl('single'));
         }
 
-        return $product;
+        return $this->maybe_apply_web_translation($product, false);
     }
 
     /**
@@ -691,11 +706,17 @@ class QLS_Product {
             sort($args['include']);
         }
 
-        $cache_key = $this->build_cache_key('product_list', $args);
+        $cache_args = $args;
+        if (!empty($args['keyword']) && function_exists('qls_shop_translations') && qls_shop_translations()->should_apply_frontend_translation()) {
+            $cache_args['_lang'] = qls_shop_translations()->get_active_frontend_lang();
+        }
+
+        $cache_key = $this->build_cache_key('product_list', $cache_args);
         if ($this->is_cache_enabled()) {
             $cached = wp_cache_get($cache_key, 'qls_shop');
             if ($cached !== false) {
-                return array_map([$this, 'hydrate_product_media'], (array) $cached);
+                $products = array_map([$this, 'hydrate_product_media'], (array) $cached);
+                return $this->maybe_apply_web_list_translation($products);
             }
         }
 
@@ -708,7 +729,7 @@ class QLS_Product {
                 wp_cache_set($cache_key, $products, 'qls_shop', $this->get_cache_ttl('list'));
             }
 
-            return $products;
+            return $this->maybe_apply_web_list_translation($products);
         }
 
         global $wpdb;
@@ -739,7 +760,7 @@ class QLS_Product {
             wp_cache_set($cache_key, $products, 'qls_shop', $this->get_cache_ttl('list'));
         }
 
-        return $products;
+        return $this->maybe_apply_web_list_translation($products);
     }
 
     /**
@@ -769,7 +790,11 @@ class QLS_Product {
             sort($args['include']);
         }
 
-        $cache_key = $this->build_cache_key('product_count', $args);
+        $cache_args = $args;
+        if (!empty($args['keyword']) && function_exists('qls_shop_translations') && qls_shop_translations()->should_apply_frontend_translation()) {
+            $cache_args['_lang'] = qls_shop_translations()->get_active_frontend_lang();
+        }
+        $cache_key = $this->build_cache_key('product_count', $cache_args);
         if ($this->is_cache_enabled()) {
             $cached = wp_cache_get($cache_key, 'qls_shop');
             if ($cached !== false) {
@@ -803,8 +828,18 @@ class QLS_Product {
             $table = $this->db->get_table('products');
             $like = '%' . $wpdb->esc_like($keyword) . '%';
 
-            $conditions = ["(title LIKE %s OR subtitle LIKE %s)"];
+            $kw_clause = "title LIKE %s OR subtitle LIKE %s";
             $params = [$like, $like];
+
+            if (function_exists('qls_shop_translations') && qls_shop_translations()->should_apply_frontend_translation()) {
+                $t_table = $this->db->get_table('translations');
+                $active_lang = qls_shop_translations()->get_active_frontend_lang();
+                $kw_clause .= " OR EXISTS (SELECT 1 FROM {$t_table} qls_tr WHERE qls_tr.object_type = 'product' AND qls_tr.object_id = {$table}.id AND qls_tr.lang = %s AND qls_tr.status = 'published' AND qls_tr.payload LIKE %s)";
+                $params[] = $active_lang;
+                $params[] = $like;
+            }
+
+            $conditions = ["({$kw_clause})"];
 
             if (isset($args['status']) && $args['status'] !== '') {
                 $conditions[] = "status = %d";
@@ -1238,7 +1273,13 @@ class QLS_Product {
      * @param int $product_id
      * @return array
      */
-    public function get_attributes($product_id) {
+    /**
+     * 获取原始商品规格（未叠加前端译文，供缓存与规格匹配使用）。
+     *
+     * @param int $product_id 商品 ID。
+     * @return array<int,object>
+     */
+    private function fetch_attributes_raw($product_id) {
         $attributes = $this->db->get_results('product_attributes', [
             'where'   => ['product_id' => $product_id],
             'orderby' => 'sort_order',
@@ -1251,7 +1292,7 @@ class QLS_Product {
                 'orderby' => 'sort_order',
                 'order'   => 'ASC',
             ]);
-            
+
             // 解码versions字段
             foreach ($attr->values as &$val) {
                 if (!empty($val->versions)) {
@@ -1266,6 +1307,20 @@ class QLS_Product {
             }
         }
 
+        return $attributes;
+    }
+
+    /**
+     * 获取商品规格（Web 前台多语言上下文自动叠加译文显示名，同时保留 raw_name / raw_value）。
+     *
+     * @param int $product_id 商品 ID。
+     * @return array<int,object>
+     */
+    public function get_attributes($product_id) {
+        $attributes = $this->fetch_attributes_raw($product_id);
+        if (function_exists('qls_shop_translations') && !empty($attributes)) {
+            $attributes = qls_shop_translations()->apply_product_attributes_overlay((int) $product_id, $attributes);
+        }
         return $attributes;
     }
 
@@ -2024,12 +2079,51 @@ class QLS_Product {
     public function get_tags($product_id) {
         $table_rel = $this->db->get_table('product_tag_relationships');
         $table_tag = $this->db->get_table('tags');
-        
+
         $sql = "SELECT t.* FROM {$table_tag} t 
                 INNER JOIN {$table_rel} r ON t.id = r.tag_id 
                 WHERE r.product_id = %d";
-                
-        return $this->db->get_wpdb()->get_results($this->db->prepare($sql, $product_id));
+
+        $tags = $this->db->get_wpdb()->get_results($this->db->prepare($sql, $product_id));
+        if (function_exists('qls_shop_translations') && !empty($tags) && is_array($tags)) {
+            $tags = qls_shop_translations()->apply_product_feature_tags_overlay((int) $product_id, $tags);
+        }
+        return $tags;
+    }
+
+    /**
+     * 为单个商品应用 Web 前台译文叠加（绝不修改 wp_cache 中的原对象）。
+     *
+     * @param object|null $product    商品对象。
+     * @param bool        $with_attrs 是否包含规格叠加。
+     * @return object|null
+     */
+    private function maybe_apply_web_translation($product, $with_attrs = false) {
+        if (!is_object($product) || !function_exists('qls_shop_translations')) {
+            return $product;
+        }
+
+        $product = qls_shop_translations()->apply_product_overlay($product);
+        if ($with_attrs && is_object($product) && !empty($product->attributes) && is_array($product->attributes)) {
+            $product = clone $product;
+            $product->attributes = qls_shop_translations()->apply_product_attributes_overlay((int) $product->id, $product->attributes);
+        }
+
+        return $product;
+    }
+
+    /**
+     * 为商品集合批量预加载并叠加 Web 前台译文。
+     *
+     * @param array<int,object> $products 商品列表。
+     * @return array<int,object>
+     */
+    private function maybe_apply_web_list_translation(array $products) {
+        if (empty($products) || !function_exists('qls_shop_translations')) {
+            return $products;
+        }
+
+        return qls_shop_translations()->apply_product_list_overlay($products);
     }
 
     /**

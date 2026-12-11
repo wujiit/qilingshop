@@ -14,7 +14,7 @@ wp_enqueue_script('qls-coupon-selector', QILINGSHOP_URL . 'static/js/coupon-sele
 wp_localize_script('qls-coupon-selector', 'qlsCoupon', [
     'ajaxUrl' => admin_url('admin-ajax.php'),
     'nonce'   => wp_create_nonce('qls_coupon_nonce'),
-    'currency' => '¥',
+    'currency' => function_exists('qilingshop_get_currency_symbol') ? qilingshop_get_currency_symbol() : '¥',
     'i18n' => qilingshop_get_coupon_selector_i18n(),
 ]);
 
@@ -144,7 +144,7 @@ $points_name = qilingshop_get_points_name();
                             
                             <div class="qls-vip-plan-name"><?php echo esc_html($level->level_name); ?></div>
                             <div class="qls-vip-plan-price">
-                                <small><?php echo get_option('qilingshop_currency_symbol', '¥'); ?></small><?php echo qilingshop_format_price($pay_price, ''); ?>
+                                <small><?php echo esc_html(qilingshop_get_currency_symbol()); ?></small><?php echo qilingshop_format_price($pay_price, ''); ?>
                             </div>
                             <?php if ($show_origin_price): ?>
                             <div class="qls-vip-plan-original"><?php _e('原价', 'qilingshop'); ?> <?php echo qilingshop_format_price($level_price); ?></div>
@@ -301,7 +301,7 @@ $points_name = qilingshop_get_points_name();
                 <div class="qls-payment-info">
                     <p class="qls-pay-title"><?php _e('您正在开通：', 'qilingshop'); ?> <span id="qls-vip-name" class="highlight">VIP</span></p>
                     <div class="qls-pay-amount">
-                        <span id="qls-vip-price" class="price">¥0.00</span>
+                        <span id="qls-vip-price" class="price"><?php echo esc_html(qilingshop_format_price(0)); ?></span>
                         <span id="qls-vip-price-note" class="qls-pay-note" style="display:none;"></span>
                         <span id="qls-vip-points-price" class="points-price"></span>
                     </div>
@@ -342,7 +342,7 @@ $points_name = qilingshop_get_points_name();
                         <label class="qls-payment-option" id="qls-points-option">
                             <input type="radio" name="vip_payment_method" value="points" checked>
                             <span class="qls-payment-label">
-                                <span class="qls-payment-icon qls-icon-points"><?php echo get_option('qilingshop_currency_symbol', '¥'); ?></span> 
+                                <span class="qls-payment-icon qls-icon-points"><?php echo esc_html(qilingshop_get_currency_symbol()); ?></span> 
                                 <?php printf(esc_html__('%s支付', 'qilingshop'), esc_html($points_name)); ?>
                                 <small class="qls-payment-balance"></small>
                             </span>

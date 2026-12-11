@@ -437,18 +437,18 @@ class QLS_Module_Assist extends QLS_Module_Base {
                 <?php endif; ?>
 
                 <div class="qls-assist-module-price">
-                    <span class="assist-current">¥<?php echo esc_html(number_format($min_price, 2)); ?></span>
+                    <span class="assist-current"><?php echo esc_html(qilingshop_format_price($min_price)); ?></span>
                     <?php if ($start_price > $min_price): ?>
-                    <span class="assist-origin">¥<?php echo esc_html(number_format($start_price, 2)); ?></span>
+                    <span class="assist-origin"><?php echo esc_html(qilingshop_format_price($start_price)); ?></span>
                     <?php endif; ?>
                 </div>
                 <div class="qls-assist-module-save">
                     <?php
-                    printf(
-                        esc_html__('最高省 ¥%1$s (%2$d%%)', 'qilingshop'),
-                        esc_html(number_format($save_amount, 2)),
-                        esc_html($save_percent)
-                    );
+                    echo esc_html(qilingshop_localize_currency_text(sprintf(
+                        __('最高省 ¥%1$s (%2$d%%)', 'qilingshop'),
+                        number_format($save_amount, 2),
+                        $save_percent
+                    )));
                     ?>
                 </div>
 

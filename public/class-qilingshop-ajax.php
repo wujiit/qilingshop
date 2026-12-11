@@ -2585,7 +2585,7 @@ class QilingShop_Ajax {
         // 检查最低提现金额
         $min_amount = floatval(get_option('qilingshop_withdraw_min_amount', 100));
         if ($amount < $min_amount) {
-            qilingshop_json_error(sprintf(__('最低提现金额为￥%s', 'qilingshop'), $min_amount));
+            qilingshop_json_error(qilingshop_localize_currency_text(sprintf(__('最低提现金额为￥%s', 'qilingshop'), $min_amount)));
         }
         
         // 检查可提现余额

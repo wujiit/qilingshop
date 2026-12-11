@@ -11,6 +11,9 @@ $show_stock = (bool) get_option('qls_shop_show_stock', true);
 $service_tags = $product->service_tags ? QLS_Shop_Database::instance()->get_results('service_tags', [
     'where' => ['id' => ['operator' => 'IN', 'value' => $product->service_tags], 'status' => 1]
 ]) : [];
+if (!empty($service_tags) && function_exists('qls_shop_translations')) {
+    $service_tags = qls_shop_translations()->apply_service_tags_overlay($service_tags);
+}
 
 // SEO: 修改页面标题
 add_filter('pre_get_document_title', function() use ($product) {
@@ -396,10 +399,10 @@ foreach ((array) $product->skus as $sku) {
                 <!-- 价格 -->
                 <div class="qls-price-box">
                     <span class="qls-current-price" id="qls-current-price">
-                        <?php echo $shop_price_hidden ? esc_html__('登录后查看价格', 'qilingshop') : '¥' . esc_html($display_price); ?>
+                        <?php echo $shop_price_hidden ? esc_html__('登录后查看价格', 'qilingshop') : esc_html(qilingshop_get_currency_symbol()) . esc_html($display_price); ?>
                     </span>
                     <?php if (!$shop_price_hidden && $show_original && $original_price): ?>
-                    <span class="qls-original-price" id="qls-original-price">¥<?php echo esc_html($original_price); ?></span>
+                    <span class="qls-original-price" id="qls-original-price"><?php echo esc_html(qilingshop_get_currency_symbol()) . esc_html($original_price); ?></span>
                     <?php else: ?>
                     <span class="qls-original-price" id="qls-original-price" style="display:none;"></span>
                     <?php endif; ?>
@@ -469,14 +472,14 @@ foreach ((array) $product->skus as $sku) {
                         <?php if ($shop_price_hidden): ?>
                         <span class="qls-product-group-price"><?php _e('登录后查看价格', 'qilingshop'); ?></span>
                         <?php else: ?>
-                        <span class="qls-product-group-price">¥<?php echo number_format($group_rule->group_price, 2); ?></span>
-                        <span class="qls-product-group-original">¥<?php echo esc_html($display_price); ?></span>
+                        <span class="qls-product-group-price"><?php echo esc_html(qilingshop_format_price($group_rule->group_price)); ?></span>
+                        <span class="qls-product-group-original"><?php echo esc_html(qilingshop_get_currency_symbol()) . esc_html($display_price); ?></span>
                         <?php endif; ?>
                         <?php 
                         $save_amount = floatval($min_actual) - floatval($group_rule->group_price);
                         if (!$shop_price_hidden && $save_amount > 0):
                         ?>
-                        <span class="qls-product-group-save"><?php printf(__('拼团立省 ¥%.2f', 'qilingshop'), $save_amount); ?></span>
+                        <span class="qls-product-group-save"><?php echo esc_html(qilingshop_localize_currency_text(sprintf(__('拼团立省 ¥%.2f', 'qilingshop'), $save_amount))); ?></span>
                         <?php endif; ?>
                     </div>
 
@@ -528,7 +531,7 @@ foreach ((array) $product->skus as $sku) {
                     <button type="button" class="qls-start-group-btn" id="qls-start-group-btn"
                             data-product-id="<?php echo $product->id; ?>"
                             data-rule-id="<?php echo $group_rule->id; ?>" <?php echo $group_stock > 0 ? '' : 'disabled'; ?>>
-                        <?php echo $group_stock <= 0 ? esc_html__('团购已结束', 'qilingshop') : ($shop_price_hidden ? esc_html__('登录后查看价格', 'qilingshop') : esc_html(sprintf(__('¥%s 发起拼团', 'qilingshop'), number_format($group_rule->group_price, 2)))); ?>
+                        <?php echo $group_stock <= 0 ? esc_html__('团购已结束', 'qilingshop') : ($shop_price_hidden ? esc_html__('登录后查看价格', 'qilingshop') : esc_html(qilingshop_localize_currency_text(sprintf(__('¥%s 发起拼团', 'qilingshop'), number_format($group_rule->group_price, qilingshop_get_currency_decimals()))))); ?>
                     </button>
                 </div>
                 <?php endif; ?>
@@ -579,14 +582,14 @@ foreach ((array) $product->skus as $sku) {
                         <?php if ($shop_price_hidden): ?>
                         <span class="qls-product-assist-price"><?php _e('登录后查看价格', 'qilingshop'); ?></span>
                         <?php else: ?>
-                        <span class="qls-product-assist-price">¥<?php echo esc_html(number_format($assist_min_price, 2)); ?></span>
+                        <span class="qls-product-assist-price"><?php echo esc_html(qilingshop_format_price($assist_min_price)); ?></span>
                         <?php if ($assist_start_price > $assist_min_price): ?>
-                        <span class="qls-product-assist-original">¥<?php echo esc_html(number_format($assist_start_price, 2)); ?></span>
+                        <span class="qls-product-assist-original"><?php echo esc_html(qilingshop_format_price($assist_start_price)); ?></span>
                         <?php endif; ?>
                         <?php endif; ?>
                         <?php if (!$shop_price_hidden && $assist_save_amount > 0): ?>
                         <span class="qls-product-assist-save">
-                            <?php printf(__('最高省 ¥%s (%d%%)', 'qilingshop'), number_format($assist_save_amount, 2), (int) $assist_save_percent); ?>
+                            <?php echo esc_html(qilingshop_localize_currency_text(sprintf(__('最高省 ¥%s (%d%%)', 'qilingshop'), number_format($assist_save_amount, 2), (int) $assist_save_percent))); ?>
                         </span>
                         <?php endif; ?>
                     </div>
@@ -652,16 +655,19 @@ foreach ((array) $product->skus as $sku) {
                 <!-- 规格选择 -->
                 <?php if (!empty($product->attributes)): ?>
                 <div class="qls-sku-selector" id="qls-sku-selector" data-product-id="<?php echo esc_attr($product->id); ?>">
-                    <?php foreach ($product->attributes as $attr): ?>
-                    <div class="qls-attr-group" data-attr="<?php echo esc_attr($attr->name); ?>">
+                    <?php foreach ($product->attributes as $attr):
+                        $attr_raw_name = isset($attr->raw_name) && $attr->raw_name !== '' ? (string) $attr->raw_name : (string) $attr->name;
+                    ?>
+                    <div class="qls-attr-group" data-attr="<?php echo esc_attr($attr_raw_name); ?>">
                         <label><?php echo esc_html($attr->name); ?></label>
                         <div class="qls-attr-values">
                             <?php foreach ($attr->values as $vi => $val): 
                                 $has_versions = !empty($val->versions);
                                 $val_image = $val->image ?? '';
+                                $val_raw = isset($val->raw_value) && $val->raw_value !== '' ? (string) $val->raw_value : (string) $val->value;
                             ?>
                             <span class="qls-attr-value" 
-                                  data-value="<?php echo esc_attr($val->value); ?>"
+                                  data-value="<?php echo esc_attr($val_raw); ?>"
                                   <?php if ($val_image): ?>data-image="<?php echo esc_url($val_image); ?>"<?php endif; ?>
                                   <?php if ($has_versions): ?>data-has-versions="1"<?php endif; ?>>
                                 <?php if ($val_image): ?>
@@ -676,13 +682,17 @@ foreach ((array) $product->skus as $sku) {
                         <?php 
                         $first_val = $attr->values[0] ?? null;
                         if ($first_val && !empty($first_val->versions)): 
+                            $first_ver_labels = is_array($first_val->version_labels ?? null) ? $first_val->version_labels : [];
                         ?>
-                        <div class="qls-version-selector" data-parent-attr="<?php echo esc_attr($attr->name); ?>">
+                        <div class="qls-version-selector" data-parent-attr="<?php echo esc_attr($attr_raw_name); ?>">
                             <label><?php _e('版本', 'qilingshop'); ?></label>
                             <div class="qls-version-values">
-                                <?php foreach ($first_val->versions as $veri => $ver): ?>
-                                <span class="qls-version-value" data-version="<?php echo esc_attr($ver); ?>">
-                                    <?php echo esc_html($ver); ?>
+                                <?php foreach ($first_val->versions as $veri => $ver):
+                                    $ver_key = (string) $ver;
+                                    $ver_label = isset($first_ver_labels[$ver_key]) ? (string) $first_ver_labels[$ver_key] : $ver_key;
+                                ?>
+                                <span class="qls-version-value" data-version="<?php echo esc_attr($ver_key); ?>">
+                                    <?php echo esc_html($ver_label); ?>
                                 </span>
                                 <?php endforeach; ?>
                             </div>
@@ -694,9 +704,19 @@ foreach ((array) $product->skus as $sku) {
                         <?php 
                         $versions_map = [];
                         foreach ($attr->values as $val) {
-                            $versions_map[$val->value] = $val->versions ?? [];
+                            $val_raw_key = isset($val->raw_value) && $val->raw_value !== '' ? (string) $val->raw_value : (string) $val->value;
+                            $ver_labels = is_array($val->version_labels ?? null) ? $val->version_labels : [];
+                            $ver_items = [];
+                            foreach ((array) ($val->versions ?? []) as $ver_item) {
+                                $ver_k = (string) $ver_item;
+                                $ver_items[] = [
+                                    'value' => $ver_k,
+                                    'label' => isset($ver_labels[$ver_k]) ? (string) $ver_labels[$ver_k] : $ver_k,
+                                ];
+                            }
+                            $versions_map[$val_raw_key] = $ver_items;
                         }
-                        echo wp_json_encode($versions_map);
+                        echo wp_json_encode($versions_map, JSON_UNESCAPED_UNICODE);
                         ?>
                         </script>
                     </div>

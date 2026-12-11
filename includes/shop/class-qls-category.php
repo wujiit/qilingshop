@@ -156,6 +156,9 @@ class QLS_Category {
         
         $result = $this->db->delete('categories', ['id' => $id]) !== false;
         if ($result) {
+            if (function_exists('qls_shop_translations')) {
+                qls_shop_translations()->delete_translation('category', (int) $id);
+            }
             $this->bump_cache_version();
         }
         return $result;
@@ -177,7 +180,7 @@ class QLS_Category {
                     return null;
                 }
 
-                return $this->hydrate_category_media($cached);
+                return $this->maybe_apply_web_translation($this->hydrate_category_media($cached));
             }
         }
 
@@ -187,7 +190,7 @@ class QLS_Category {
             wp_cache_set($cache_key, $category ?: 0, 'qls_shop', $this->get_cache_ttl('single'));
         }
 
-        return $category;
+        return $this->maybe_apply_web_translation($category);
     }
 
     /**
@@ -206,7 +209,7 @@ class QLS_Category {
                     return null;
                 }
 
-                return $this->hydrate_category_media($cached);
+                return $this->maybe_apply_web_translation($this->hydrate_category_media($cached));
             }
         }
 
@@ -216,16 +219,16 @@ class QLS_Category {
             wp_cache_set($cache_key, $category ?: 0, 'qls_shop', $this->get_cache_ttl('single'));
         }
 
-        return $category;
+        return $this->maybe_apply_web_translation($category);
     }
 
     /**
-     * 获取分类列表
+     * 读取原始未叠加译文的分类列表并维护 wp_cache 缓存。
      *
      * @param array $args
      * @return array
      */
-    public function get_list($args = []) {
+    private function fetch_raw_list($args = []) {
         $defaults = [
             'parent_id' => '',
             'status'    => '',
@@ -272,6 +275,16 @@ class QLS_Category {
     }
 
     /**
+     * 获取分类列表
+     *
+     * @param array $args
+     * @return array
+     */
+    public function get_list($args = []) {
+        return $this->maybe_apply_web_list_translation($this->fetch_raw_list($args));
+    }
+
+    /**
      * 获取分类树
      *
      * @param int $parent_id
@@ -286,11 +299,11 @@ class QLS_Category {
         if ($this->is_cache_enabled()) {
             $cached = wp_cache_get($cache_key, 'qls_shop');
             if ($cached !== false) {
-                return $this->hydrate_category_collection($cached);
+                return $this->maybe_apply_web_list_translation($this->hydrate_category_collection($cached));
             }
         }
 
-        $categories = $this->get_list([
+        $categories = $this->fetch_raw_list([
             'status' => 1,
         ]);
         $children_map = [];
@@ -311,7 +324,33 @@ class QLS_Category {
             wp_cache_set($cache_key, $categories, 'qls_shop', $this->get_cache_ttl('tree'));
         }
 
-        return $categories;
+        return $this->maybe_apply_web_list_translation($categories);
+    }
+
+    /**
+     * 对单个分类应用 Web 前台译文叠加（不修改缓存原对象）。
+     *
+     * @param object|null $category 分类对象。
+     * @return object|null
+     */
+    private function maybe_apply_web_translation($category) {
+        if (!is_object($category) || !function_exists('qls_shop_translations')) {
+            return $category;
+        }
+        return qls_shop_translations()->apply_category_overlay($category);
+    }
+
+    /**
+     * 批量对分类列表或分类树应用 Web 前台译文叠加。
+     *
+     * @param array $categories 分类数组。
+     * @return array
+     */
+    private function maybe_apply_web_list_translation($categories) {
+        if (!is_array($categories) || empty($categories) || !function_exists('qls_shop_translations')) {
+            return $categories;
+        }
+        return qls_shop_translations()->apply_category_list_overlay($categories);
     }
 
     /**
@@ -352,11 +391,11 @@ class QLS_Category {
         if ($this->is_cache_enabled()) {
             $cached = wp_cache_get($cache_key, 'qls_shop');
             if ($cached !== false) {
-                return $this->hydrate_category_collection($cached);
+                return $this->maybe_apply_web_list_translation($this->hydrate_category_collection($cached));
             }
         }
 
-        $categories = $this->get_list();
+        $categories = $this->fetch_raw_list();
         $children_map = [];
         foreach ((array) $categories as $category) {
             $category_parent_id = (int) ($category->parent_id ?? 0);
@@ -372,7 +411,7 @@ class QLS_Category {
             wp_cache_set($cache_key, $result, 'qls_shop', $this->get_cache_ttl('tree'));
         }
 
-        return $result;
+        return $this->maybe_apply_web_list_translation($result);
     }
 
     /**
@@ -575,7 +614,7 @@ class QLS_Category {
         $version_key = $this->get_cache_version();
         if (!isset($children_map_cache[$version_key])) {
             $children_map_cache[$version_key] = [];
-            $categories = $this->get_list();
+            $categories = $this->fetch_raw_list();
             foreach ((array) $categories as $category) {
                 $category_parent_id = (int) ($category->parent_id ?? 0);
                 if (!isset($children_map_cache[$version_key][$category_parent_id])) {

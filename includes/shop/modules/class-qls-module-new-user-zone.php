@@ -355,8 +355,8 @@ class QLS_Module_New_User_Zone extends QLS_Module_Base {
         $min_price = (float) ($product->min_price ?? 0);
         $max_price = (float) ($product->max_price ?? $min_price);
         $origin_price_text = $min_price === $max_price
-            ? '¥' . number_format($min_price, 2)
-            : '¥' . number_format($min_price, 2) . ' - ¥' . number_format($max_price, 2);
+            ? qilingshop_format_price($min_price)
+            : qilingshop_format_price($min_price) . ' - ' . qilingshop_format_price($max_price);
         if ($price_login_required) {
             $origin_price_text = __('登录后查看价格', 'qilingshop');
         }
@@ -398,7 +398,7 @@ class QLS_Module_New_User_Zone extends QLS_Module_Base {
                 <?php endif; ?>
 
                 <div class="qls-new-user-zone-module-price">
-                    <span class="new-user-price"><?php echo $price_login_required ? esc_html__('登录后查看价格', 'qilingshop') : '¥' . esc_html(number_format($new_user_price, 2)); ?></span>
+                    <span class="new-user-price"><?php echo $price_login_required ? esc_html__('登录后查看价格', 'qilingshop') : esc_html(qilingshop_format_price($new_user_price)); ?></span>
                     <span class="origin-price"><?php echo esc_html($origin_price_text); ?></span>
                 </div>
 

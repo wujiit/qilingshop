@@ -231,6 +231,9 @@ class QilingShop_Metabox {
                     <input type="hidden" name="has_qilingshop_points_resource_enabled" value="1">
                     <label><input type="checkbox" name="qilingshop_points_resource_enabled" value="1" <?php checked($points_resource_enabled); ?>> <?php _e('是', 'qilingshop'); ?></label>
                     <p class="description"><?php _e('关闭后，该文章前台不显示付费资源内容，也不加载积分资源相关前端文件。', 'qilingshop'); ?></p>
+                    <?php if (function_exists('qilingshop_is_post_in_excluded_resource_category') && qilingshop_is_post_in_excluded_resource_category($post->ID)) : ?>
+                        <p class="description qls-metabox-excluded-notice"><?php _e('提示：当前文章所属分类已在“启灵商城 -> 设置 -> 基础设置 -> 不显示虚拟资源的分类”中设为排除，前台将默认隐藏虚拟资源板块。', 'qilingshop'); ?></p>
+                    <?php endif; ?>
                 </td>
             </tr>
             <tr>

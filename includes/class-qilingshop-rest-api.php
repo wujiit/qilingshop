@@ -675,37 +675,51 @@ class QilingShop_REST_API {
         $paid_amount = (float) $paid_amount;
         $paid_currency = strtoupper((string) $paid_currency);
 
+        $base_currency = function_exists('qilingshop_get_base_currency') ? qilingshop_get_base_currency() : 'CNY';
+
         if ($gateway === 'paypal') {
             $snapshot_currency = strtoupper((string) ($payment_snapshot['settlement_currency'] ?? ''));
+            $snapshot_base = strtoupper((string) ($payment_snapshot['base_currency'] ?? $base_currency));
+            $expected_currency = $snapshot_currency !== ''
+                ? $snapshot_currency
+                : strtoupper(sanitize_text_field((string) get_option('qilingshop_paypal_currency', 'USD')));
+            if (!preg_match('/^[A-Z]{3}$/', $expected_currency)) {
+                $expected_currency = 'USD';
+            }
+
+            if ($paid_currency !== '' && $paid_currency !== $expected_currency) {
+                return false;
+            }
+
+            $decimals = function_exists('qilingshop_get_currency_decimals') ? qilingshop_get_currency_decimals($expected_currency) : 2;
             $snapshot_expected = isset($payment_snapshot['expected_paid_amount'])
-                ? round((float) $payment_snapshot['expected_paid_amount'], 2)
+                ? round((float) $payment_snapshot['expected_paid_amount'], $decimals)
                 : 0.0;
-            if ($snapshot_currency === 'USD' && $snapshot_expected > 0) {
-                if ($paid_currency !== '' && $paid_currency !== 'USD') {
-                    return false;
-                }
+            if ($snapshot_expected > 0) {
                 return $this->amounts_equal($snapshot_expected, $paid_amount);
+            }
+
+            if ($expected_currency === $snapshot_base) {
+                return $this->amounts_equal(round($expected_cny, $decimals), $paid_amount);
             }
 
             $snapshot_rate = isset($payment_snapshot['rate']) ? (float) $payment_snapshot['rate'] : 0.0;
             if ($snapshot_rate > 0) {
-                if ($paid_currency !== '' && $paid_currency !== 'USD') {
-                    return false;
-                }
-                $expected_usd = round($expected_cny / $snapshot_rate, 2);
-                return $this->amounts_equal($expected_usd, $paid_amount);
+                $expected_foreign = round($expected_cny / $snapshot_rate, $decimals);
+                return $this->amounts_equal($expected_foreign, $paid_amount);
             }
 
             $rate = (float) get_option('qilingshop_paypal_rate', 7);
             if ($rate <= 0) {
                 $rate = 7;
             }
-            $expected_usd = round($expected_cny / $rate, 2);
-            return $this->amounts_equal($expected_usd, $paid_amount);
+            $expected_foreign = round($expected_cny / $rate, $decimals);
+            return $this->amounts_equal($expected_foreign, $paid_amount);
         }
 
         if ($gateway === 'stripe') {
             $snapshot_currency = strtoupper((string) ($payment_snapshot['settlement_currency'] ?? ''));
+            $snapshot_base = strtoupper((string) ($payment_snapshot['base_currency'] ?? $base_currency));
             $snapshot_expected = isset($payment_snapshot['expected_paid_amount'])
                 ? round((float) $payment_snapshot['expected_paid_amount'], 2)
                 : 0.0;
@@ -713,30 +727,32 @@ class QilingShop_REST_API {
                 if ($paid_currency !== '' && $paid_currency !== $snapshot_currency) {
                     return false;
                 }
-                if ($snapshot_currency === 'CNY') {
-                    return $this->amounts_equal($expected_cny, $paid_amount);
+                $decimals = function_exists('qilingshop_get_currency_decimals') ? qilingshop_get_currency_decimals($snapshot_currency) : 2;
+                if ($snapshot_currency === $snapshot_base) {
+                    return $this->amounts_equal(round($expected_cny, $decimals), $paid_amount);
                 }
                 if ($snapshot_expected > 0) {
-                    return $this->amounts_equal($snapshot_expected, $paid_amount);
+                    return $this->amounts_equal(round($snapshot_expected, $decimals), $paid_amount);
                 }
 
                 $snapshot_rate = isset($payment_snapshot['rate']) ? (float) $payment_snapshot['rate'] : 0.0;
                 if ($snapshot_rate > 0) {
-                    $expected_foreign = round($expected_cny / $snapshot_rate, 2);
+                    $expected_foreign = round($expected_cny / $snapshot_rate, $decimals);
                     return $this->amounts_equal($expected_foreign, $paid_amount);
                 }
             }
 
             $currency = $paid_currency !== '' ? $paid_currency : strtoupper((string) get_option('qilingshop_stripe_currency', 'USD'));
-            if ($currency === 'CNY') {
-                return $this->amounts_equal($expected_cny, $paid_amount);
+            $decimals = function_exists('qilingshop_get_currency_decimals') ? qilingshop_get_currency_decimals($currency) : 2;
+            if ($currency === $base_currency) {
+                return $this->amounts_equal(round($expected_cny, $decimals), $paid_amount);
             }
 
             $rate = (float) get_option('qilingshop_stripe_rate', 7);
             if ($rate <= 0) {
                 $rate = 7;
             }
-            $expected_foreign = round($expected_cny / $rate, 2);
+            $expected_foreign = round($expected_cny / $rate, $decimals);
             return $this->amounts_equal($expected_foreign, $paid_amount);
         }
 

@@ -19,7 +19,7 @@ wp_enqueue_script('qls-coupon-selector', QILINGSHOP_URL . 'static/js/coupon-sele
 wp_localize_script('qls-coupon-selector', 'qlsCoupon', [
     'ajaxUrl' => admin_url('admin-ajax.php'),
     'nonce'   => wp_create_nonce('qls_coupon_nonce'),
-    'currency' => '¥',
+    'currency' => function_exists('qilingshop_get_currency_symbol') ? qilingshop_get_currency_symbol() : '¥',
     'i18n' => qilingshop_get_coupon_selector_i18n(),
 ]);
 
@@ -122,7 +122,7 @@ $apply_scopes = [
                 <div class="qls-coupon-left">
                     <div class="qls-coupon-value">
                         <?php if ($coupon->discount_type === 'fixed'): ?>
-                        <span class="qls-cv-symbol">¥</span>
+                        <span class="qls-cv-symbol"><?php echo esc_html(qilingshop_get_currency_symbol()); ?></span>
                         <span class="qls-cv-number"><?php echo intval($coupon->discount_value); ?></span>
                         <?php else: ?>
                         <span class="qls-cv-number"><?php echo $coupon->discount_value; ?></span>
@@ -131,7 +131,7 @@ $apply_scopes = [
                     </div>
                     <div class="qls-coupon-condition">
                         <?php if ($coupon->min_amount > 0): ?>
-                        <?php printf(__('满%s可用', 'qilingshop'), '¥' . number_format($coupon->min_amount, 0)); ?>
+                        <?php printf(__('满%s可用', 'qilingshop'), esc_html(qilingshop_get_currency_symbol()) . number_format($coupon->min_amount, 0)); ?>
                         <?php else: ?>
                         <?php _e('无门槛', 'qilingshop'); ?>
                         <?php endif; ?>
@@ -203,7 +203,7 @@ $apply_scopes = [
                 <div class="qls-coupon-left">
                     <div class="qls-coupon-value">
                         <?php if ($coupon->discount_type === 'fixed'): ?>
-                        <span class="qls-cv-symbol">¥</span>
+                        <span class="qls-cv-symbol"><?php echo esc_html(qilingshop_get_currency_symbol()); ?></span>
                         <span class="qls-cv-number"><?php echo intval($coupon->discount_value); ?></span>
                         <?php else: ?>
                         <span class="qls-cv-number"><?php echo $coupon->discount_value; ?></span>
@@ -212,7 +212,7 @@ $apply_scopes = [
                     </div>
                     <div class="qls-coupon-condition">
                         <?php if ($coupon->min_amount > 0): ?>
-                        <?php printf(__('满%s可用', 'qilingshop'), '¥' . number_format($coupon->min_amount, 0)); ?>
+                        <?php printf(__('满%s可用', 'qilingshop'), esc_html(qilingshop_get_currency_symbol()) . number_format($coupon->min_amount, 0)); ?>
                         <?php else: ?>
                         <?php _e('无门槛', 'qilingshop'); ?>
                         <?php endif; ?>
@@ -259,7 +259,7 @@ $apply_scopes = [
                     <div class="qls-usage-coupon">
                         <span class="qls-usage-value">
                             <?php if ($record->discount_type === 'fixed'): ?>
-                            ¥<?php echo intval($record->discount_value); ?>
+                            <?php echo esc_html(qilingshop_get_currency_symbol()) . intval($record->discount_value); ?>
                             <?php else: ?>
                             <?php echo $record->discount_value; ?>%
                             <?php endif; ?>
@@ -271,7 +271,7 @@ $apply_scopes = [
                         <span class="qls-usage-no"><?php _e('订单号:', 'qilingshop'); ?> <?php echo esc_html($record->order_no); ?></span>
                     </div>
                     <div class="qls-usage-detail">
-                        <span class="qls-usage-discount">-¥<?php echo number_format($record->discount_amount, 2); ?></span>
+                        <span class="qls-usage-discount">-<?php echo esc_html(qilingshop_format_price($record->discount_amount)); ?></span>
                         <span class="qls-usage-time"><?php echo date('m/d H:i', strtotime($record->created_at)); ?></span>
                     </div>
                 </div>
@@ -554,7 +554,7 @@ $apply_scopes = [
                     var html = '';
                     var scopes = <?php echo json_encode($apply_scopes); ?>;
                     var couponText = {
-                        minAmount: '<?php echo esc_js(__('满¥%s可用', 'qilingshop')); ?>',
+                        minAmount: '<?php echo esc_js(qilingshop_localize_currency_text(__('满¥%s可用', 'qilingshop'))); ?>',
                         noThreshold: '<?php echo esc_js(__('无门槛', 'qilingshop')); ?>',
                         validUntil: '<?php echo esc_js(__('有效期至 %s', 'qilingshop')); ?>'
                     };
@@ -566,7 +566,7 @@ $apply_scopes = [
                         html += '<div class="qls-coupon-left">';
                         html += '<div class="qls-coupon-value">';
                         if (c.discount_type === 'fixed') {
-                            html += '<span class="qls-cv-symbol">¥</span><span class="qls-cv-number">' + parseInt(c.discount_value) + '</span>';
+                            html += '<span class="qls-cv-symbol">' + ((window.qlsShop && window.qlsShop.currencySymbol) || '¥') + '</span><span class="qls-cv-number">' + parseInt(c.discount_value) + '</span>';
                         } else {
                             html += '<span class="qls-cv-number">' + c.discount_value + '</span><span class="qls-cv-symbol">%</span>';
                         }

@@ -500,7 +500,7 @@ $has_vip_levels = !empty($vip_levels);
                                 ?>
                                 <details class="qls-mt-10">
                                     <summary class="qls-card-summary">
-                                        <?php _e('查看已导入的卡密', 'qilingshop'); ?> (<?php echo count($existing_cards); ?>条)
+                                        <?php _e('查看已导入的卡密', 'qilingshop'); ?> (<?php echo esc_html(sprintf(__('%d条', 'qilingshop'), count($existing_cards))); ?>)
                                     </summary>
                                     <div class="qls-card-list-wrap">
                                         <table class="widefat qls-ui-table qls-card-list-table">
@@ -811,6 +811,82 @@ $has_vip_levels = !empty($vip_levels);
             </div>
         </div>
     </form>
+
+    <?php if (!empty($product) && !empty($product->id) && function_exists('qls_shop_translations')):
+        $qls_i18n_mgr = qls_shop_translations();
+        $qls_i18n_langs = $qls_i18n_mgr->get_available_languages();
+        $qls_i18n_default_lang = $qls_i18n_mgr->get_default_lang();
+        $qls_target_langs = [];
+        foreach ($qls_i18n_langs as $l_code => $l_info) {
+            if ($l_code !== $qls_i18n_default_lang) {
+                $qls_target_langs[$l_code] = $l_info;
+            }
+        }
+        $qls_trans_nonce = wp_create_nonce('qls_shop_admin');
+    ?>
+    <div id="qls-product-i18n-box" class="qls-form-section" style="margin-top:20px;background:var(--qiling-card-bg,#fff);border:1px solid var(--qiling-border-color,#dcdcde);color:var(--qiling-text-color,#1e293b);padding:18px;border-radius:8px;" data-product-id="<?php echo esc_attr((string) $product->id); ?>" data-nonce="<?php echo esc_attr($qls_trans_nonce); ?>">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;">
+            <div>
+                <h3 style="margin:0 0 4px 0;"><?php esc_html_e('Web 多语言展示译文', 'qilingshop'); ?></h3>
+                <span class="description"><?php esc_html_e('仅影响 Web 网页端对应语言前台展示，不修改商品主表及小程序内容，SKU 原始匹配键保持不变。', 'qilingshop'); ?></span>
+            </div>
+            <?php if (defined('QILING_AI_TRANSLATOR_VERSION')): ?>
+                <a class="button" href="<?php echo esc_url(admin_url('admin.php?page=qilingaitranslator-shop')); ?>"><?php esc_html_e('使用 AI 批量翻译', 'qilingshop'); ?></a>
+            <?php endif; ?>
+        </div>
+
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:14px;">
+            <label for="qls-i18n-lang-select"><strong><?php esc_html_e('目标语言：', 'qilingshop'); ?></strong></label>
+            <select id="qls-i18n-lang-select">
+                <?php foreach ($qls_target_langs as $l_code => $l_info): ?>
+                    <option value="<?php echo esc_attr($l_code); ?>"><?php echo esc_html((string) ($l_info['name'] ?? $l_code) . ' (' . $l_code . ')'); ?></option>
+                <?php endforeach; ?>
+            </select>
+            <button type="button" id="qls-i18n-load-btn" class="button"><?php esc_html_e('读取/刷新译文', 'qilingshop'); ?></button>
+            <span id="qls-i18n-status" class="description"></span>
+        </div>
+
+        <div id="qls-i18n-editor-fields" style="display:none;">
+            <table class="form-table" role="presentation">
+                <tr>
+                    <th><label for="qls-i18n-title"><?php esc_html_e('商品标题', 'qilingshop'); ?></label></th>
+                    <td><input type="text" id="qls-i18n-title" class="large-text"></td>
+                </tr>
+                <tr>
+                    <th><label for="qls-i18n-subtitle"><?php esc_html_e('副标题', 'qilingshop'); ?></label></th>
+                    <td><input type="text" id="qls-i18n-subtitle" class="large-text"></td>
+                </tr>
+                <tr>
+                    <th><label for="qls-i18n-brand"><?php esc_html_e('品牌 / 型号', 'qilingshop'); ?></label></th>
+                    <td style="display:flex;gap:10px;flex-wrap:wrap;">
+                        <input type="text" id="qls-i18n-brand" placeholder="<?php esc_attr_e('品牌', 'qilingshop'); ?>" style="flex:1;min-width:180px;">
+                        <input type="text" id="qls-i18n-model" placeholder="<?php esc_attr_e('型号', 'qilingshop'); ?>" style="flex:1;min-width:180px;">
+                    </td>
+                </tr>
+                <tr>
+                    <th><label for="qls-i18n-content"><?php esc_html_e('商品详情 (HTML)', 'qilingshop'); ?></label></th>
+                    <td><textarea id="qls-i18n-content" rows="5" class="large-text"></textarea></td>
+                </tr>
+                <tr>
+                    <th><label for="qls-i18n-tags"><?php esc_html_e('特色标签（逗号分隔）', 'qilingshop'); ?></label></th>
+                    <td><input type="text" id="qls-i18n-tags" class="large-text"></td>
+                </tr>
+                <tr>
+                    <th><?php esc_html_e('规格参数表', 'qilingshop'); ?></th>
+                    <td id="qls-i18n-params-wrap"></td>
+                </tr>
+                <tr>
+                    <th><?php esc_html_e('规格与版本展示名', 'qilingshop'); ?></th>
+                    <td id="qls-i18n-attrs-wrap"></td>
+                </tr>
+            </table>
+            <p style="margin:12px 0 0;display:flex;gap:10px;">
+                <button type="button" id="qls-i18n-save-btn" class="button button-primary"><?php esc_html_e('保存该语言译文', 'qilingshop'); ?></button>
+                <button type="button" id="qls-i18n-delete-btn" class="button button-link-delete" style="display:none;"><?php esc_html_e('删除此语言译文', 'qilingshop'); ?></button>
+            </p>
+        </div>
+    </div>
+    <?php endif; ?>
 </div>
 
 <script>
@@ -954,5 +1030,183 @@ jQuery(document).ready(function($) {
             $('#qls-new-user-price-row').slideUp();
         }
     });
+
+    // 商品后台 Web 多语言人工微调编辑器
+    var $i18nBox = $('#qls-product-i18n-box');
+    if ($i18nBox.length) {
+        var i18nData = null;
+
+        function renderI18nLang(lang) {
+            if (!i18nData || !lang) return;
+            var snap = i18nData.snapshot || {};
+            var origFields = snap.fields || {};
+            var transRec = (i18nData.translations || {})[lang] || {};
+            var p = transRec.payload || {};
+            var attrRec = (i18nData.attr_translations || {})[lang] || {};
+            var ap = attrRec.payload || {};
+
+            $('#qls-i18n-title').val(p.title || '').attr('placeholder', origFields.title || '');
+            $('#qls-i18n-subtitle').val(p.subtitle || '').attr('placeholder', origFields.subtitle || '');
+            $('#qls-i18n-brand').val(p.brand || '');
+            $('#qls-i18n-model').val(p.model || '');
+            $('#qls-i18n-content').val(p.content || '');
+            $('#qls-i18n-tags').val(Array.isArray(p.tags) ? p.tags.join(', ') : '');
+
+            var $paramsWrap = $('#qls-i18n-params-wrap').empty();
+            var origParams = Array.isArray(origFields.params) ? origFields.params : [];
+            var savedParams = Array.isArray(p.params) ? p.params : [];
+            if (!origParams.length) {
+                $paramsWrap.text('—');
+            } else {
+                origParams.forEach(function(op, idx) {
+                    var sp = savedParams[idx] || {};
+                    var $row = $('<div style="display:flex;gap:8px;margin-bottom:6px;"></div>');
+                    $row.append($('<input type="text" class="qls-i18n-param-name" style="flex:1;">').attr('data-idx', idx).attr('placeholder', op.name || '').val(sp.name || ''));
+                    $row.append($('<input type="text" class="qls-i18n-param-val" style="flex:1;">').attr('data-idx', idx).attr('placeholder', op.value || '').val(sp.value || ''));
+                    $paramsWrap.append($row);
+                });
+            }
+
+            var $attrsWrap = $('#qls-i18n-attrs-wrap').empty();
+            var origAttrs = Array.isArray(snap.attributes) ? snap.attributes : [];
+            var savedAttrs = (ap && ap.attributes) ? ap.attributes : {};
+            if (!origAttrs.length) {
+                $attrsWrap.text('—');
+            } else {
+                origAttrs.forEach(function(attr) {
+                    var aid = String(attr.id || '');
+                    var sa = savedAttrs[aid] || {};
+                    var svs = sa.values || {};
+                    var $card = $('<div class="qls-i18n-attr-card" style="padding:8px 10px;border:1px solid var(--qiling-border-color,#e2e8f0);border-radius:4px;margin-bottom:8px;"></div>')
+                        .attr('data-attr-id', aid).attr('data-raw-name', attr.name || '');
+                    $card.append($('<div style="display:flex;gap:8px;align-items:center;margin-bottom:6px;"></div>')
+                        .append($('<strong></strong>').text(attr.name || ''))
+                        .append($('<input type="text" class="qls-i18n-attr-name" style="flex:1;">').attr('placeholder', attr.name || '').val(sa.name || '')));
+                    (attr.values || []).forEach(function(val) {
+                        var vid = String(val.id || '');
+                        var sv = svs[vid] || {};
+                        var svers = sv.versions || {};
+                        var $vrow = $('<div class="qls-i18n-attr-val-row" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:4px;"></div>')
+                            .attr('data-val-id', vid).attr('data-raw-val', val.value || '');
+                        $vrow.append($('<span style="min-width:80px;"></span>').text(val.value || ''));
+                        $vrow.append($('<input type="text" class="qls-i18n-attr-val" style="flex:1;min-width:120px;">').attr('placeholder', val.value || '').val(sv.value || ''));
+                        (val.versions || []).forEach(function(verStr) {
+                            $vrow.append($('<input type="text" class="qls-i18n-ver-input" style="flex:1;min-width:120px;">')
+                                .attr('data-raw-ver', verStr).attr('placeholder', verStr).val(svers[verStr] || ''));
+                        });
+                        $card.append($vrow);
+                    });
+                    $attrsWrap.append($card);
+                });
+            }
+
+            var hasSaved = Object.keys(p).length > 0 || Object.keys(ap).length > 0;
+            $('#qls-i18n-delete-btn').toggle(hasSaved);
+            $('#qls-i18n-editor-fields').show();
+        }
+
+        function fetchI18nState(cb) {
+            $('#qls-i18n-status').text('...');
+            $.post(ajaxurl, {
+                action: 'qls_shop_get_object_translations',
+                nonce: $i18nBox.data('nonce'),
+                object_type: 'product',
+                object_id: $i18nBox.data('product-id')
+            }, function(res) {
+                if (res && res.success && res.data) {
+                    i18nData = res.data;
+                    $('#qls-i18n-status').text('');
+                    renderI18nLang($('#qls-i18n-lang-select').val());
+                    if (cb) cb();
+                } else {
+                    $('#qls-i18n-status').text((res && res.data && res.data.message) ? res.data.message : '');
+                }
+            });
+        }
+
+        $('#qls-i18n-load-btn').on('click', function() { fetchI18nState(); });
+        $('#qls-i18n-lang-select').on('change', function() {
+            if (!i18nData) { fetchI18nState(); } else { renderI18nLang($(this).val()); }
+        });
+
+        $('#qls-i18n-save-btn').on('click', function() {
+            var lang = $('#qls-i18n-lang-select').val();
+            var tagsStr = $('#qls-i18n-tags').val() || '';
+            var params = [];
+            $('#qls-i18n-params-wrap .qls-i18n-param-name').each(function() {
+                var idx = $(this).data('idx');
+                params.push({
+                    name: $(this).val() || '',
+                    value: $('#qls-i18n-params-wrap .qls-i18n-param-val[data-idx="' + idx + '"]').val() || ''
+                });
+            });
+            var payload = {
+                title: $('#qls-i18n-title').val() || '',
+                subtitle: $('#qls-i18n-subtitle').val() || '',
+                brand: $('#qls-i18n-brand').val() || '',
+                model: $('#qls-i18n-model').val() || '',
+                content: $('#qls-i18n-content').val() || '',
+                params: params,
+                tags: tagsStr.split(',').map(function(s) { return $.trim(s); }).filter(Boolean)
+            };
+            var attrPayload = { attributes: {}, by_raw_name: {}, by_raw_value: {} };
+            $('#qls-i18n-attrs-wrap .qls-i18n-attr-card').each(function() {
+                var aid = String($(this).data('attr-id') || '');
+                var rawName = String($(this).data('raw-name') || '');
+                var transName = $(this).find('.qls-i18n-attr-name').val() || '';
+                if (rawName && transName) attrPayload.by_raw_name[rawName] = transName;
+                var valsMap = {};
+                $(this).find('.qls-i18n-attr-val-row').each(function() {
+                    var vid = String($(this).data('val-id') || '');
+                    var rawVal = String($(this).data('raw-val') || '');
+                    var transVal = $(this).find('.qls-i18n-attr-val').val() || '';
+                    if (rawName && rawVal && transVal) attrPayload.by_raw_value[rawName + '||' + rawVal] = transVal;
+                    var versMap = {};
+                    $(this).find('.qls-i18n-ver-input').each(function() {
+                        var rv = String($(this).data('raw-ver') || '');
+                        var tv = $(this).val() || '';
+                        if (rv && tv) versMap[rv] = tv;
+                    });
+                    if (vid) valsMap[vid] = { value: transVal, raw_value: rawVal, versions: versMap };
+                });
+                if (aid) attrPayload.attributes[aid] = { name: transName, raw_name: rawName, values: valsMap };
+            });
+
+            var $btn = $(this).prop('disabled', true);
+            $.post(ajaxurl, {
+                action: 'qls_shop_save_object_translations',
+                nonce: $i18nBox.data('nonce'),
+                object_type: 'product',
+                object_id: $i18nBox.data('product-id'),
+                lang: lang,
+                payload: JSON.stringify(payload),
+                attr_payload: JSON.stringify(attrPayload)
+            }, function(res) {
+                $btn.prop('disabled', false);
+                if (res && res.success) {
+                    $('#qls-i18n-status').text(res.data && res.data.message ? res.data.message : 'OK');
+                    fetchI18nState();
+                } else {
+                    alert(res && res.data && res.data.message ? res.data.message : 'Error');
+                }
+            });
+        });
+
+        $('#qls-i18n-delete-btn').on('click', function() {
+            var lang = $('#qls-i18n-lang-select').val();
+            $.post(ajaxurl, {
+                action: 'qls_shop_delete_object_translations',
+                nonce: $i18nBox.data('nonce'),
+                object_type: 'product',
+                object_id: $i18nBox.data('product-id'),
+                lang: lang
+            }, function(res) {
+                if (res && res.success) {
+                    $('#qls-i18n-status').text(res.data && res.data.message ? res.data.message : '');
+                    fetchI18nState();
+                }
+            });
+        });
+    }
 });
 </script>

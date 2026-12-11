@@ -325,7 +325,7 @@ class QLS_Group_Cron {
      */
     private function send_fail_notification($user_id, $group, $refund_amount) {
         $message = sprintf(
-            __('您参与的「%s」拼团未能在规定时间内成团，已自动取消。退款金额 ¥%.2f 已退回您的可提现余额。', 'qilingshop'),
+            qilingshop_localize_currency_text(__('您参与的「%s」拼团未能在规定时间内成团，已自动取消。退款金额 ¥%.2f 已退回您的可提现余额。', 'qilingshop')),
             $group->product_title ?? __('商品', 'qilingshop'),
             $refund_amount
         );

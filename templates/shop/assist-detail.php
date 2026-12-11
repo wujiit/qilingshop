@@ -80,12 +80,12 @@ if ((int) $campaign->status === QLS_Assist::CAMPAIGN_ORDER_PENDING && !empty($ca
                         <div class="assist-price-showcase">
                             <div class="assist-price-showcase-left">
                                 <span class="assist-price-label"><?php _e('当前到手价', 'qilingshop'); ?></span>
-                                <strong>¥<?php echo number_format($current_price, 2); ?></strong>
-                                <span class="assist-price-original">¥<?php echo number_format($start_price, 2); ?></span>
+                                <strong><?php echo esc_html(qilingshop_format_price($current_price)); ?></strong>
+                                <span class="assist-price-original"><?php echo esc_html(qilingshop_format_price($start_price)); ?></span>
                             </div>
                             <div class="assist-price-save">
                                 <span><?php _e('已砍掉', 'qilingshop'); ?></span>
-                                <strong>¥<?php echo number_format($saved_amount, 2); ?></strong>
+                                <strong><?php echo esc_html(qilingshop_format_price($saved_amount)); ?></strong>
                             </div>
                         </div>
                     </div>
@@ -98,8 +98,8 @@ if ((int) $campaign->status === QLS_Assist::CAMPAIGN_ORDER_PENDING && !empty($ca
                 </section>
 
                 <div class="qls-assist-detail-highlights">
-                    <span><?php printf(__('立减 ¥%s', 'qilingshop'), number_format($saved_amount, 2)); ?></span>
-                    <span><?php printf(__('最低可到 ¥%s', 'qilingshop'), number_format($min_price, 2)); ?></span>
+                    <span><?php echo esc_html(qilingshop_localize_currency_text(sprintf(__('立减 ¥%s', 'qilingshop'), number_format($saved_amount, 2)))); ?></span>
+                    <span><?php echo esc_html(qilingshop_localize_currency_text(sprintf(__('最低可到 ¥%s', 'qilingshop'), number_format($min_price, 2)))); ?></span>
                     <span><?php printf(__('已助力 %d 人', 'qilingshop'), (int) $campaign->help_count); ?></span>
                 </div>
 
@@ -117,7 +117,7 @@ if ((int) $campaign->status === QLS_Assist::CAMPAIGN_ORDER_PENDING && !empty($ca
                     <div class="assist-progress-track"><span style="width: <?php echo (int) $helper_progress; ?>%;"></span></div>
 
                     <div class="assist-progress-meta">
-                        <span><?php printf(__('最低价：¥%s', 'qilingshop'), number_format($min_price, 2)); ?></span>
+                        <span><?php echo esc_html(qilingshop_localize_currency_text(sprintf(__('最低价：¥%s', 'qilingshop'), number_format($min_price, 2)))); ?></span>
                         <span><?php printf(__('活动有效期：%d小时（发起后）', 'qilingshop'), $campaign_expire_hours); ?></span>
                         <span><?php _e('剩余时间：', 'qilingshop'); ?><strong class="qls-assist-countdown"><?php echo esc_html($remain_seconds > 0 ? gmdate('H:i:s', $remain_seconds) : __('已结束', 'qilingshop')); ?></strong></span>
                         <span><?php _e('状态：', 'qilingshop'); ?><strong><?php echo esc_html(qls_assist()->get_campaign_status_text((int) $campaign->status)); ?></strong></span>
@@ -165,7 +165,7 @@ if ((int) $campaign->status === QLS_Assist::CAMPAIGN_ORDER_PENDING && !empty($ca
                             echo esc_html($helper ? $helper->display_name : __('匿名好友', 'qilingshop'));
                             ?>
                         </div>
-                        <div class="helper-amount">-¥<?php echo number_format((float) $log->amount, 2); ?></div>
+                        <div class="helper-amount">-<?php echo esc_html(qilingshop_format_price((float) $log->amount)); ?></div>
                         <div class="helper-time"><?php echo esc_html($log->created_at); ?></div>
                     </li>
                     <?php endforeach; ?>

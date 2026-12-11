@@ -25,6 +25,11 @@ class QilingShop_Payment_Paypal {
     private $webhook_id = '';
 
     /**
+     * @var string
+     */
+    private $currency = 'USD';
+
+    /**
      * @var float
      */
     private $rate = 7.0;
@@ -43,6 +48,9 @@ class QilingShop_Payment_Paypal {
         $this->client_id = sanitize_text_field((string) get_option('qilingshop_paypal_client_id', ''));
         $this->client_secret = (string) get_option('qilingshop_paypal_client_secret', '');
         $this->webhook_id = sanitize_text_field((string) get_option('qilingshop_paypal_webhook_id', ''));
+
+        $currency = strtoupper(sanitize_text_field((string) get_option('qilingshop_paypal_currency', 'USD')));
+        $this->currency = preg_match('/^[A-Z]{3}$/', $currency) ? $currency : 'USD';
 
         $rate = (float) get_option('qilingshop_paypal_rate', 7);
         $this->rate = $rate > 0 ? $rate : 7.0;
@@ -78,14 +86,18 @@ class QilingShop_Payment_Paypal {
             ? $params['payment_amount_snapshot']
             : [];
 
-        // 转换金额（人民币 -> 美元）
-        $usd_amount = $this->resolve_paypal_amount($amount, $payment_snapshot);
-        if ($usd_amount <= 0) {
+        $paypal_currency = $this->resolve_paypal_currency($payment_snapshot);
+        $paypal_amount = $this->resolve_paypal_amount($amount, $paypal_currency, $payment_snapshot);
+        if ($paypal_amount <= 0) {
             return [
                 'success' => false,
                 'message' => __('PayPal 支付金额无效', 'qilingshop'),
             ];
         }
+        $paypal_decimals = function_exists('qilingshop_get_currency_decimals') ? qilingshop_get_currency_decimals($paypal_currency) : 2;
+        $paypal_value = $paypal_decimals === 0
+            ? (string) (int) round($paypal_amount)
+            : sprintf('%.2f', $paypal_amount);
 
         $frontend_return_url = function_exists('qilingshop_normalize_return_url')
             ? qilingshop_normalize_return_url((string) ($params['return_url'] ?? ''))
@@ -128,8 +140,8 @@ class QilingShop_Payment_Paypal {
                 'invoice_id' => $order_no,
                 'description'  => $subject,
                 'amount' => [
-                    'currency_code' => 'USD',
-                    'value' => sprintf('%.2f', $usd_amount),
+                    'currency_code' => $paypal_currency,
+                    'value' => $paypal_value,
                 ],
             ]],
             'application_context' => [
@@ -185,31 +197,56 @@ class QilingShop_Payment_Paypal {
         ];
     }
 
+    private function resolve_paypal_currency($payment_snapshot = []) {
+        if (is_array($payment_snapshot)) {
+            $snapshot_currency = strtoupper((string) ($payment_snapshot['settlement_currency'] ?? ''));
+            if (preg_match('/^[A-Z]{3}$/', $snapshot_currency)) {
+                return $snapshot_currency;
+            }
+        }
+
+        return $this->currency;
+    }
+
     /**
-     * 优先使用订单快照中的金额创建 PayPal 订单。
+     * 优先使用订单快照中的金额创建 PayPal 订单（同币种按 1:1 原价直结）。
      *
-     * @param float $amount_cny        人民币金额
-     * @param array $payment_snapshot  支付金额快照
+     * @param float  $amount_base       店铺基准币种金额
+     * @param string $currency          目标结算币种
+     * @param array  $payment_snapshot  支付金额快照
      * @return float
      */
-    private function resolve_paypal_amount($amount_cny, $payment_snapshot = []) {
+    private function resolve_paypal_amount($amount_base, $currency = 'USD', $payment_snapshot = []) {
+        $currency = strtoupper((string) $currency);
+        $decimals = function_exists('qilingshop_get_currency_decimals') ? qilingshop_get_currency_decimals($currency) : 2;
+
         if (is_array($payment_snapshot)) {
             $snapshot_currency = strtoupper((string) ($payment_snapshot['settlement_currency'] ?? ''));
             $snapshot_amount = isset($payment_snapshot['expected_paid_amount'])
-                ? round((float) $payment_snapshot['expected_paid_amount'], 2)
+                ? round((float) $payment_snapshot['expected_paid_amount'], $decimals)
                 : 0.0;
 
-            if ($snapshot_currency === 'USD' && $snapshot_amount > 0) {
+            if ($snapshot_currency === $currency && $snapshot_amount > 0) {
                 return $snapshot_amount;
+            }
+
+            $snapshot_base = strtoupper((string) ($payment_snapshot['base_currency'] ?? ''));
+            if ($snapshot_base !== '' && $snapshot_base === $currency) {
+                return round((float) $amount_base, $decimals);
             }
 
             $snapshot_rate = isset($payment_snapshot['rate']) ? (float) $payment_snapshot['rate'] : 0.0;
             if ($snapshot_rate > 0) {
-                return round((float) $amount_cny / $snapshot_rate, 2);
+                return round((float) $amount_base / $snapshot_rate, $decimals);
             }
         }
 
-        return round((float) $amount_cny / $this->rate, 2);
+        $base_currency = function_exists('qilingshop_get_base_currency') ? qilingshop_get_base_currency() : 'CNY';
+        if ($currency === $base_currency) {
+            return round((float) $amount_base, $decimals);
+        }
+
+        return round((float) $amount_base / $this->rate, $decimals);
     }
 
     /**

@@ -74,6 +74,7 @@ class QLS_Shop_Database {
         'assist_activities'         => true,
         'assist_campaigns'          => true,
         'assist_logs'               => true,
+        'translations'              => true,
     ];
 
     /**

@@ -16,7 +16,7 @@ wp_enqueue_script('qls-coupon-selector', QILINGSHOP_URL . 'static/js/coupon-sele
 wp_localize_script('qls-coupon-selector', 'qlsCoupon', [
     'ajaxUrl' => admin_url('admin-ajax.php'),
     'nonce'   => wp_create_nonce('qls_coupon_nonce'),
-    'currency' => '¥',
+    'currency' => function_exists('qilingshop_get_currency_symbol') ? qilingshop_get_currency_symbol() : '¥',
     'i18n' => qilingshop_get_coupon_selector_i18n(),
 ]);
 
@@ -423,15 +423,15 @@ $growth_event_labels = [
                 
                 <div class="qls-plan-price">
                     <?php if ($pay_price > 0): ?>
-                    <span class="qls-price-currency">¥</span>
+                    <span class="qls-price-currency"><?php echo esc_html(qilingshop_get_currency_symbol()); ?></span>
                     <span class="qls-price-value"><?php echo esc_html($pay_price); ?></span>
                     <?php if ($show_origin_price): ?>
-                        <span class="qls-price-origin">¥<?php echo esc_html($level_price); ?></span>
+                        <span class="qls-price-origin"><?php echo esc_html(qilingshop_get_currency_symbol()) . esc_html($level_price); ?></span>
                     <?php endif; ?>
                     <?php else: ?>
                     <span class="qls-price-value"><?php _e('免费', 'qilingshop'); ?></span>
                     <?php if ($show_origin_price && $level_price > 0): ?>
-                        <span class="qls-price-origin">¥<?php echo esc_html($level_price); ?></span>
+                        <span class="qls-price-origin"><?php echo esc_html(qilingshop_get_currency_symbol()) . esc_html($level_price); ?></span>
                     <?php endif; ?>
                     <?php endif; ?>
                 </div>
@@ -561,7 +561,7 @@ $growth_event_labels = [
                         } elseif ($log->payment_type === 'coupon') {
                             $pay_amount = __('优惠券', 'qilingshop');
                         } else {
-                            $pay_amount = '¥' . number_format((float) $log->price, 2);
+                            $pay_amount = qilingshop_format_price((float) $log->price);
                         }
                         $expires_text = $vip->is_lifetime_expires($log->expires_at) ? __('永久', 'qilingshop') : date_i18n('Y-m-d', strtotime($log->expires_at));
                     ?>
@@ -809,15 +809,15 @@ $growth_event_labels = [
                 var pointsPrice = currentPrice * pointsRatio;
                 
                 document.getElementById('qls-vip-name').textContent = name;
-                document.getElementById('qls-vip-price').textContent = currentPrice > 0 ? ('¥' + currentPrice) : '<?php _e('免费', 'qilingshop'); ?>';
-                document.getElementById('qls-vip-points-price').textContent = currentPrice > 0 ? ('或 ' + pointsPrice + ' <?php echo $points_name; ?>') : '<?php _e('无需支付', 'qilingshop'); ?>';
+                document.getElementById('qls-vip-price').textContent = currentPrice > 0 ? ('<?php echo esc_js(qilingshop_get_currency_symbol()); ?>' + currentPrice) : '<?php _e('免费', 'qilingshop'); ?>';
+                document.getElementById('qls-vip-points-price').textContent = currentPrice > 0 ? (<?php echo wp_json_encode( __( '或', 'qilingshop' ) ); ?> + ' ' + pointsPrice + ' ' + <?php echo wp_json_encode( (string) $points_name ); ?>) : '<?php _e('无需支付', 'qilingshop'); ?>';
                 
                 var priceNote = document.getElementById('qls-vip-price-note');
                 if (priceNote) {
                     if (upgradeLabel) {
                         var noteText = upgradeLabel;
                         if (originPrice > currentPrice && originPrice > 0) {
-                            noteText = '<?php _e('原价', 'qilingshop'); ?> ¥' + originPrice + ' · ' + upgradeLabel;
+                            noteText = '<?php _e('原价', 'qilingshop'); ?> <?php echo esc_js(qilingshop_get_currency_symbol()); ?>' + originPrice + ' · ' + upgradeLabel;
                         }
                         priceNote.textContent = noteText;
                         priceNote.style.display = 'block';
@@ -881,7 +881,7 @@ $growth_event_labels = [
                         window.vipSelectedCoupon = coupon;
                         document.getElementById('qls-vip-coupon-claim-id').value = coupon.claimId;
                         document.getElementById('qls-vip-coupon-name').textContent = coupon.name;
-                        document.getElementById('qls-vip-coupon-discount').textContent = '-¥' + discount.toFixed(2);
+                        document.getElementById('qls-vip-coupon-discount').textContent = '-<?php echo esc_js(qilingshop_get_currency_symbol()); ?>' + discount.toFixed(2);
                         document.getElementById('qls-vip-coupon-discount-amount').value = discount;
                         // 显示已选优惠券，隐藏触发器
                         document.getElementById('qls-vip-coupon-trigger').style.display = 'none';

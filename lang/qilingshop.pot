@@ -15357,3 +15357,36 @@ msgstr ""
 #: includes/shop/class-qls-shop-ticket.php:150
 msgid "WebP 图片"
 msgstr ""
+
+msgid "启灵商城依赖提示"
+msgstr ""
+
+msgid "启灵商城 - 主题环境检测"
+msgstr ""
+
+msgid "未检测到启灵主题，商城专属功能已暂停加载。"
+msgstr ""
+
+msgid "启灵商城是专为启灵主题深度打造的配套电商生态插件。为了确保前台界面渲染、会员体系与装修组件正常工作，请先启用启灵母主题或启灵子主题（qiling-child）。"
+msgstr ""
+
+msgid "前往【外观 - 主题】激活启灵主题"
+msgstr ""
+
+msgid "需激活启灵主题"
+msgstr ""
+
+msgid "%d条"
+msgstr ""
+
+msgid "锁"
+msgstr ""
+
+msgid "券"
+msgstr ""
+
+msgid "卡"
+msgstr ""
+
+msgid "%s抬头"
+msgstr ""

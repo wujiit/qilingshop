@@ -54,11 +54,11 @@ if ($activity_count > 0) {
                         <span><?php _e('进行中活动', 'qilingshop'); ?></span>
                     </div>
                     <div class="hero-stat-item">
-                        <strong>¥<?php echo number_format((float) $max_save, 2); ?></strong>
+                        <strong><?php echo esc_html(qilingshop_format_price($max_save)); ?></strong>
                         <span><?php _e('最高可省', 'qilingshop'); ?></span>
                     </div>
                     <div class="hero-stat-item">
-                        <strong><?php echo $best_min_price > 0 ? ('¥' . number_format($best_min_price, 2)) : '--'; ?></strong>
+                        <strong><?php echo $best_min_price > 0 ? esc_html(qilingshop_format_price($best_min_price)) : '--'; ?></strong>
                         <span><?php _e('最低到手价', 'qilingshop'); ?></span>
                     </div>
                 </div>
@@ -140,9 +140,9 @@ if ($activity_count > 0) {
                     <p class="assist-product"><?php echo esc_html($product_title ?: __('商品已删除', 'qilingshop')); ?></p>
 
                     <div class="assist-price-block">
-                        <div class="assist-origin-price">¥<?php echo number_format($start_price, 2); ?></div>
-                        <div class="assist-final-price">¥<?php echo number_format($min_price, 2); ?></div>
-                        <div class="assist-save-price"><?php printf(__('最高省 ¥%s (%d%%)', 'qilingshop'), number_format($save_amount, 2), (int) $save_percent); ?></div>
+                        <div class="assist-origin-price"><?php echo esc_html(qilingshop_format_price($start_price)); ?></div>
+                        <div class="assist-final-price"><?php echo esc_html(qilingshop_format_price($min_price)); ?></div>
+                        <div class="assist-save-price"><?php echo esc_html(qilingshop_localize_currency_text(sprintf(__('最高省 ¥%s (%d%%)', 'qilingshop'), number_format($save_amount, 2), (int) $save_percent))); ?></div>
                     </div>
 
                     <div class="assist-stock-box"<?php echo $show_stock ? '' : ' hidden'; ?>>
@@ -191,7 +191,7 @@ if ($activity_count > 0) {
                         <tr>
                             <td><?php echo esc_html($campaign->activity_name); ?></td>
                             <td><code><?php echo esc_html($campaign->share_code); ?></code></td>
-                            <td>¥<?php echo number_format((float) $campaign->current_price, 2); ?></td>
+                            <td><?php echo esc_html(qilingshop_format_price((float) $campaign->current_price)); ?></td>
                             <td><?php echo (int) $campaign->help_count; ?><?php if ((int) $campaign->target_helpers > 0): ?> / <?php echo (int) $campaign->target_helpers; ?><?php endif; ?></td>
                             <td><?php echo esc_html(qls_assist()->get_campaign_status_text((int) $campaign->status)); ?></td>
                             <td>

@@ -147,7 +147,13 @@ $notice = isset($notice_map[$notice_key]) ? $notice_map[$notice_key] : null;
 	                        <select name="qilingshop_locale" id="qilingshop_locale">
 	                            <option value="" <?php selected($qilingshop_locale, ''); ?>><?php _e('跟随 WordPress 当前语言', 'qilingshop'); ?></option>
 	                            <option value="zh_CN" <?php selected($qilingshop_locale, 'zh_CN'); ?>><?php _e('简体中文', 'qilingshop'); ?></option>
+	                            <option value="zh_TW" <?php selected($qilingshop_locale, 'zh_TW'); ?>>繁體中文</option>
 	                            <option value="en_US" <?php selected($qilingshop_locale, 'en_US'); ?>><?php _e('English', 'qilingshop'); ?></option>
+	                            <option value="ja_JP" <?php selected($qilingshop_locale, 'ja_JP'); ?>>日本語</option>
+	                            <option value="ko_KR" <?php selected($qilingshop_locale, 'ko_KR'); ?>>한국어</option>
+	                            <option value="fr_FR" <?php selected($qilingshop_locale, 'fr_FR'); ?>>Français</option>
+	                            <option value="de_DE" <?php selected($qilingshop_locale, 'de_DE'); ?>>Deutsch</option>
+	                            <option value="es_ES" <?php selected($qilingshop_locale, 'es_ES'); ?>>Español</option>
 	                        </select>
 	                        <p class="description"><?php _e('只影响启灵积分商城插件固定文案，不会改变网站主题或其他插件语言。', 'qilingshop'); ?></p>
 	                    </td>

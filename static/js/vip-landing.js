@@ -83,7 +83,7 @@ jQuery(document).ready(function ($) {
             var balanceInput = pointsOption.find('input');
             var balanceText = pointsOption.find('.qls-payment-balance');
 
-            if (config.user余额 < pointsPrice) {
+            if (config.userBalance < pointsPrice) {
                 pointsOption.css('opacity', '0.6');
                 balanceInput.prop('disabled', true);
                 balanceText.html('<span style="color:red;font-size:12px;">' + i18n.balanceInsufficient.replace('%s', pointsPrice).replace('%s', config.pointsName) + '</span>');
@@ -100,7 +100,7 @@ jQuery(document).ready(function ($) {
                 pointsOption.css('opacity', '1');
                 balanceInput.prop('disabled', false);
                 var balanceLabel = text('balance', '余额');
-                balanceText.html('(' + balanceLabel + ': ' + config.user余额 + ')');
+                balanceText.html('(' + balanceLabel + ': ' + config.userBalance + ')');
                 // balanceText.empty(); // Or clear it if cleaner
 
                 // 默认选中积分支付
@@ -159,7 +159,8 @@ jQuery(document).ready(function ($) {
                         window.vipLandingSelectedCoupon = coupon;
                         $('#qls-vip-coupon-claim-id').val(coupon.claimId);
                         $('#qls-vip-coupon-name').text(coupon.name);
-                        $('#qls-vip-coupon-discount').text('-¥' + discount.toFixed(2));
+                        var vipCurrency = (typeof qlsVipLanding !== 'undefined' && qlsVipLanding.currencySymbol) ? qlsVipLanding.currencySymbol : '¥';
+                        $('#qls-vip-coupon-discount').text('-' + vipCurrency + discount.toFixed(2));
                         $('#qls-vip-coupon-discount-amount').val(discount);
                         $('#qls-vip-coupon-trigger').hide();
                         $('#qls-vip-coupon-applied').show();

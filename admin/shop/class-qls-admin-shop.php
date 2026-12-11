@@ -49,6 +49,9 @@ class QLS_Admin_Shop {
         add_action('wp_ajax_qls_shop_delete_sku', [$this, 'ajax_delete_sku']);
         add_action('wp_ajax_qls_assist_search_products', [$this, 'ajax_assist_search_products']);
         add_action('wp_ajax_qls_render_builder_item', [$this, 'ajax_render_builder_item']);
+        add_action('wp_ajax_qls_shop_get_object_translations', [$this, 'ajax_get_object_translations']);
+        add_action('wp_ajax_qls_shop_save_object_translations', [$this, 'ajax_save_object_translations']);
+        add_action('wp_ajax_qls_shop_delete_object_translations', [$this, 'ajax_delete_object_translations']);
         
         // Meta Boxes
         add_action('add_meta_boxes', [$this, 'register_meta_boxes'], 10, 2);
@@ -5665,7 +5668,8 @@ class QLS_Admin_Shop {
 
     private function sanitize_locale_setting($locale) {
         $locale = sanitize_text_field((string) $locale);
-        return in_array($locale, ['zh_CN', 'en_US'], true) ? $locale : '';
+        $supported_locales = ['zh_CN', 'zh_TW', 'en_US', 'ja_JP', 'ko_KR', 'fr_FR', 'de_DE', 'es_ES'];
+        return in_array($locale, $supported_locales, true) ? $locale : '';
     }
 
     /**
@@ -6865,6 +6869,111 @@ class QLS_Admin_Shop {
             echo '<noscript><meta http-equiv="refresh" content="0;url=' . esc_url($url) . '" /></noscript>';
         }
         exit;
+    }
+
+    /**
+     * AJAX: 获取商城对象原始快照与多语言译文列表。
+     */
+    public function ajax_get_object_translations() {
+        check_ajax_referer('qls_shop_admin', 'nonce');
+        if (!current_user_can('manage_options')) {
+            wp_send_json_error(['message' => __('权限不足', 'qilingshop')]);
+        }
+        if (!function_exists('qls_shop_translations')) {
+            wp_send_json_error(['message' => __('多语言模块未加载', 'qilingshop')]);
+        }
+
+        $object_type = isset($_POST['object_type']) ? sanitize_key((string) wp_unslash($_POST['object_type'])) : 'product';
+        $object_id = isset($_POST['object_id']) ? absint($_POST['object_id']) : 0;
+
+        $mgr = qls_shop_translations();
+        $base_type = $object_type === 'product_attr' ? 'product' : $object_type;
+        $snapshot = $mgr->get_source_snapshot($base_type, $object_id);
+        if (!$snapshot) {
+            wp_send_json_error(['message' => __('对象不存在', 'qilingshop')]);
+        }
+
+        wp_send_json_success([
+            'snapshot'        => $snapshot,
+            'translations'    => $mgr->get_translations_for_object($base_type, $object_id),
+            'attr_translations' => $base_type === 'product' ? $mgr->get_translations_for_object('product_attr', $object_id) : [],
+            'languages'       => $mgr->get_available_languages(),
+            'default_lang'    => $mgr->get_default_lang(),
+            'is_multilingual' => $mgr->is_theme_multilingual_enabled(),
+        ]);
+    }
+
+    /**
+     * AJAX: 保存商城对象多语言译文（含可选商品规格展示名译文）。
+     */
+    public function ajax_save_object_translations() {
+        check_ajax_referer('qls_shop_admin', 'nonce');
+        if (!current_user_can('manage_options')) {
+            wp_send_json_error(['message' => __('权限不足', 'qilingshop')]);
+        }
+        if (!function_exists('qls_shop_translations')) {
+            wp_send_json_error(['message' => __('多语言模块未加载', 'qilingshop')]);
+        }
+
+        $object_type = isset($_POST['object_type']) ? sanitize_key((string) wp_unslash($_POST['object_type'])) : 'product';
+        $object_id = isset($_POST['object_id']) ? absint($_POST['object_id']) : 0;
+        $lang = isset($_POST['lang']) ? sanitize_text_field((string) wp_unslash($_POST['lang'])) : '';
+        $raw_payload = isset($_POST['payload']) ? wp_unslash($_POST['payload']) : [];
+        $raw_attr_payload = isset($_POST['attr_payload']) ? wp_unslash($_POST['attr_payload']) : [];
+
+        if (is_string($raw_payload)) {
+            $decoded = json_decode($raw_payload, true);
+            $raw_payload = is_array($decoded) ? $decoded : [];
+        }
+        if (is_string($raw_attr_payload)) {
+            $decoded_attr = json_decode($raw_attr_payload, true);
+            $raw_attr_payload = is_array($decoded_attr) ? $decoded_attr : [];
+        }
+
+        if (!is_array($raw_payload)) {
+            wp_send_json_error(['message' => __('译文数据格式无效', 'qilingshop')]);
+        }
+
+        $mgr = qls_shop_translations();
+        $ok = $mgr->upsert_translation($object_type, $object_id, $lang, $raw_payload, 'published', '', get_current_user_id());
+        if ($ok && $object_type === 'product' && is_array($raw_attr_payload) && !empty($raw_attr_payload)) {
+            $mgr->upsert_translation('product_attr', $object_id, $lang, $raw_attr_payload, 'published', '', get_current_user_id());
+        }
+
+        if (!$ok) {
+            wp_send_json_error(['message' => __('保存译文失败，请检查目标语言是否有效', 'qilingshop')]);
+        }
+
+        wp_send_json_success(['message' => __('多语言译文已保存', 'qilingshop')]);
+    }
+
+    /**
+     * AJAX: 删除指定语言的商城对象译文。
+     */
+    public function ajax_delete_object_translations() {
+        check_ajax_referer('qls_shop_admin', 'nonce');
+        if (!current_user_can('manage_options')) {
+            wp_send_json_error(['message' => __('权限不足', 'qilingshop')]);
+        }
+        if (!function_exists('qls_shop_translations')) {
+            wp_send_json_error(['message' => __('多语言模块未加载', 'qilingshop')]);
+        }
+
+        $object_type = isset($_POST['object_type']) ? sanitize_key((string) wp_unslash($_POST['object_type'])) : 'product';
+        $object_id = isset($_POST['object_id']) ? absint($_POST['object_id']) : 0;
+        $lang = isset($_POST['lang']) ? sanitize_text_field((string) wp_unslash($_POST['lang'])) : '';
+
+        $mgr = qls_shop_translations();
+        $ok = $mgr->delete_translation($object_type, $object_id, $lang);
+        if ($object_type === 'product') {
+            $mgr->delete_translation('product_attr', $object_id, $lang);
+        }
+
+        if (!$ok) {
+            wp_send_json_error(['message' => __('删除译文失败', 'qilingshop')]);
+        }
+
+        wp_send_json_success(['message' => __('已删除该语言译文', 'qilingshop')]);
     }
 }
 

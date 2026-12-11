@@ -306,7 +306,7 @@ qls_shop_public()->get_shop_header('', true);
                     $max_price = $product->max_price;
                     $price_html = (!is_user_logged_in() && get_option('qls_shop_price_login_required', false))
                         ? '<span class="price-login-required">' . esc_html__('登录后查看价格', 'qilingshop') . '</span>'
-                        : '<span class="curr">¥' . $min_price . '</span>';
+                        : '<span class="curr">' . esc_html(qilingshop_format_price($min_price)) . '</span>';
                     $points_price_html = '';
                     if ((is_user_logged_in() || !get_option('qls_shop_price_login_required', false)) && !empty($product->points_price) && floatval($product->points_price) > 0) {
                         $points_name = function_exists('qilingshop_get_points_name') ? qilingshop_get_points_name() : __('积分', 'qilingshop');

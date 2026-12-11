@@ -56,9 +56,10 @@ qls_shop_public()->get_shop_header(__('购物车', 'qilingshop'));
                             <a href="<?php echo esc_url(qls_shop_public()->get_product_url($item->product)); ?>" class="product-title">
                                 <?php echo esc_html($item->product->title); ?>
                             </a>
-                            <?php if (!empty($item->sku->attr_values)): ?>
+                            <?php $cart_display_attrs = !empty($item->display_attr_values) ? (array) $item->display_attr_values : (array) ($item->sku->attr_values ?? []); ?>
+                            <?php if (!empty($cart_display_attrs)): ?>
                             <span class="product-sku">
-                                <?php echo esc_html(implode(' / ', (array)$item->sku->attr_values)); ?>
+                                <?php echo esc_html(implode(' / ', $cart_display_attrs)); ?>
                             </span>
                             <?php endif; ?>
                             
@@ -69,7 +70,7 @@ qls_shop_public()->get_shop_header(__('购物车', 'qilingshop'));
                     </div>
                 </td>
                 <td class="col-price" data-label="<?php esc_attr_e('单价', 'qilingshop'); ?>">
-                    <span class="price">¥<?php echo number_format($item->price, 2); ?></span>
+                    <span class="price"><?php echo esc_html(qilingshop_format_price($item->price)); ?></span>
                 </td>
                 <td class="col-quantity" data-label="<?php esc_attr_e('数量', 'qilingshop'); ?>">
                     <?php if (!$item->is_invalid): ?>
@@ -83,7 +84,7 @@ qls_shop_public()->get_shop_header(__('购物车', 'qilingshop'));
                     <?php endif; ?>
                 </td>
                 <td class="col-subtotal" data-label="<?php esc_attr_e('小计', 'qilingshop'); ?>">
-                    <span class="subtotal" data-item="<?php echo esc_attr($item->id); ?>">¥<?php echo number_format($item->subtotal, 2); ?></span>
+                    <span class="subtotal" data-item="<?php echo esc_attr($item->id); ?>"><?php echo esc_html(qilingshop_format_price($item->subtotal)); ?></span>
                 </td>
                 <td class="col-action" data-label="<?php esc_attr_e('操作', 'qilingshop'); ?>">
                     <a href="#" class="qls-remove-item" data-item="<?php echo esc_attr($item->id); ?>"><?php _e('删除', 'qilingshop'); ?></a>
@@ -101,7 +102,7 @@ qls_shop_public()->get_shop_header(__('购物车', 'qilingshop'));
             </div>
             <div class="summary-row total">
                 <span><?php _e('合计:', 'qilingshop'); ?></span>
-                <span class="total-amount" id="qls-cart-total">¥<?php echo number_format($totals['total_amount'], 2); ?></span>
+                <span class="total-amount" id="qls-cart-total"><?php echo esc_html(qilingshop_format_price($totals['total_amount'])); ?></span>
             </div>
             
             <?php if ($totals['invalid_count'] > 0): ?>

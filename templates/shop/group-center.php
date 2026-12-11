@@ -72,8 +72,8 @@ if (!defined('ABSPATH')) {
                     <div class="qls-group-product-info">
                         <h3 class="qls-group-product-title"><?php echo esc_html($product->title); ?></h3>
                         <div class="qls-group-price-box">
-                            <span class="qls-group-price">¥<?php echo number_format($group_price, 2); ?></span>
-                            <span class="qls-group-original">¥<?php echo number_format($original_price, 2); ?></span>
+                            <span class="qls-group-price"><?php echo esc_html(qilingshop_format_price($group_price)); ?></span>
+                            <span class="qls-group-original"><?php echo esc_html(qilingshop_format_price($original_price)); ?></span>
                         </div>
                         <div class="qls-group-stats">
                             <span class="qls-group-joined">

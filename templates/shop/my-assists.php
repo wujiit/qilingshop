@@ -59,7 +59,7 @@ $status_labels = [
                             <tr>
                                 <td><?php echo esc_html($campaign->activity_name); ?></td>
                                 <td><code><?php echo esc_html($campaign->share_code); ?></code></td>
-                                <td>¥<?php echo number_format((float) $campaign->current_price, 2); ?></td>
+                                <td><?php echo esc_html(qilingshop_format_price((float) $campaign->current_price)); ?></td>
                                 <td><?php echo (int) $campaign->help_count; ?><?php if ((int) $campaign->target_helpers > 0): ?> / <?php echo (int) $campaign->target_helpers; ?><?php endif; ?></td>
                                 <td><?php echo esc_html(qls_assist()->get_campaign_status_text((int) $campaign->status)); ?></td>
                                 <td><?php echo esc_html(date('Y-m-d H:i', strtotime($campaign->created_at))); ?></td>

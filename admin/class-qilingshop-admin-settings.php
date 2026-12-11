@@ -189,7 +189,7 @@ class QilingShop_Admin_Settings {
 
         // 所有文本/数字选项
         $text_options = [
-            'points_name', 'points_ratio', 'currency_symbol', 'fixed_order_title',
+            'points_name', 'points_ratio', 'base_currency', 'currency_symbol', 'fixed_order_title',
             'register_code_obtain_url', 'register_code_obtain_link_text', 'register_code_obtain_tip_text',
             'checkin_base_points', 'checkin_max_consecutive_bonus',
             'points_validity_days', 'points_expire_remind_days',
@@ -225,7 +225,7 @@ class QilingShop_Admin_Settings {
             'xhpay_appid_wechat', 'xhpay_appsecret_wechat', 'xhpay_api_wechat',
             'xhpay_appid_alipay', 'xhpay_appsecret_alipay', 'xhpay_api_alipay',
             'epay_pid', 'epay_key', 'epay_api_url', 'epay_default_type',
-            'paypal_client_id', 'paypal_client_secret', 'paypal_webhook_id', 'paypal_rate',
+            'paypal_client_id', 'paypal_client_secret', 'paypal_webhook_id', 'paypal_currency', 'paypal_rate',
             'stripe_publishable_key', 'stripe_secret_key', 'stripe_webhook_secret', 'stripe_currency', 'stripe_rate',
             'payment_return_url',
             // 自定义设置
@@ -605,6 +605,17 @@ class QilingShop_Admin_Settings {
             update_option('qilingshop_post_types', $value);
         }
 
+        // 处理排除显示虚拟资源板块的文章分类
+        if (isset($_POST['has_excluded_resource_categories'])) {
+            $raw_categories = isset($_POST['excluded_resource_categories']) && is_array($_POST['excluded_resource_categories'])
+                ? wp_unslash($_POST['excluded_resource_categories'])
+                : [];
+            $excluded_categories = function_exists('qilingshop_normalize_excluded_resource_categories')
+                ? qilingshop_normalize_excluded_resource_categories($raw_categories)
+                : array_values(array_unique(array_filter(array_map('absint', $raw_categories))));
+            update_option('qilingshop_excluded_resource_categories', $excluded_categories);
+        }
+
         $this->redirect_settings_page('saved');
     }
 
@@ -801,8 +812,42 @@ class QilingShop_Admin_Settings {
                 <td><input type="number" name="points_ratio" value="<?php echo esc_attr(get_option('qilingshop_points_ratio', 10)); ?>"> <?php esc_html_e('= 1元', 'qilingshop'); ?></td>
             </tr>
             <tr>
+                <th><?php _e('店铺基准币种', 'qilingshop'); ?></th>
+                <td>
+                    <?php
+                    $current_base_currency = function_exists('qilingshop_get_base_currency') ? qilingshop_get_base_currency() : strtoupper((string) get_option('qilingshop_base_currency', 'CNY'));
+                    $supported_currencies  = function_exists('qilingshop_get_supported_currencies') ? qilingshop_get_supported_currencies() : ['CNY' => ['symbol' => '¥', 'label' => 'CNY ¥'], 'USD' => ['symbol' => '$', 'label' => 'USD $']];
+                    ?>
+                    <select name="base_currency" id="qls-base-currency-select">
+                        <?php foreach ($supported_currencies as $cur_code => $cur_info) : ?>
+                            <option value="<?php echo esc_attr($cur_code); ?>" data-symbol="<?php echo esc_attr($cur_info['symbol']); ?>" <?php selected($current_base_currency, $cur_code); ?>>
+                                <?php echo esc_html($cur_info['label']); ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                    <p class="description"><?php _e('设置商品定价使用的基准币种（国内站默认 CNY；纯海外美元站可设为 USD，当与 Stripe/PayPal 结算币种一致时将自动按 1:1 原价直结，不走换汇）。', 'qilingshop'); ?></p>
+                </td>
+            </tr>
+            <tr>
                 <th><?php _e('货币符号', 'qilingshop'); ?></th>
-                <td><input type="text" name="currency_symbol" value="<?php echo esc_attr(get_option('qilingshop_currency_symbol', '¥')); ?>"></td>
+                <td>
+                    <input type="text" name="currency_symbol" id="qls-currency-symbol-input" value="<?php echo esc_attr(get_option('qilingshop_currency_symbol', '¥')); ?>">
+                    <script>
+                    (function(){
+                        var sel = document.getElementById('qls-base-currency-select');
+                        var inp = document.getElementById('qls-currency-symbol-input');
+                        if (!sel || !inp) return;
+                        var defaults = ['¥','￥','$','€','£','HK$','A$','C$','S$','SAR ','AED ','₩'];
+                        sel.addEventListener('change', function(){
+                            var opt = sel.options[sel.selectedIndex];
+                            var sym = opt ? opt.getAttribute('data-symbol') : '';
+                            if (sym && (inp.value.trim() === '' || defaults.indexOf(inp.value) !== -1)) {
+                                inp.value = sym;
+                            }
+                        });
+                    })();
+                    </script>
+                </td>
             </tr>
             <tr>
                 <th><?php _e('全站固定自定义订单标题', 'qilingshop'); ?></th>
@@ -911,6 +956,12 @@ class QilingShop_Admin_Settings {
                     <label><input type="checkbox" name="post_types[]" value="<?php echo esc_attr($type->name); ?>" <?php checked(in_array($type->name, (array)$post_types, true)); ?>> <?php echo esc_html($type->label); ?></label><br>
                     <?php endforeach; ?>
                     <p class="description"><?php _e('虚拟资源仅支持 WordPress 文章和页面，不读取主题注册的服务、案例、团队、软件等内容类型。', 'qilingshop'); ?></p>
+                </td>
+            </tr>
+            <tr>
+                <th><?php _e('不显示虚拟资源的分类', 'qilingshop'); ?></th>
+                <td>
+                    <?php $this->render_excluded_resource_categories_field(); ?>
                 </td>
             </tr>
             <tr>
@@ -2077,7 +2128,7 @@ class QilingShop_Admin_Settings {
                             <tr>
                                 <td><strong><?php echo esc_html($lvl->level_name); ?></strong> (ID: <?php echo esc_html($lvl_id); ?>)</td>
                                 <td>¥<?php echo number_format(floatval($lvl->price), 2); ?></td>
-                                <td><code style="color:#d63638;font-weight:bold;"><?php echo esc_html($price_cents); ?></code> 分</td>
+                                <td><code style="color:#d63638;font-weight:bold;"><?php echo esc_html($price_cents); ?></code> <?php esc_html_e('分', 'qilingshop'); ?></td>
                                 <td>
                                     <input type="text" name="wechat_prop_vip_mappings[<?php echo esc_attr($lvl_id); ?>]" value="<?php echo esc_attr($current_pid); ?>" style="width:180px;" placeholder="<?php echo esc_attr($default_pid); ?>">
                                     <span class="description"><?php _e('对应微信道具ID', 'qilingshop'); ?></span>
@@ -2118,9 +2169,16 @@ class QilingShop_Admin_Settings {
                 <p class="description"><?php _e('用于验签，来自 PayPal Webhook Endpoint 的 ID（建议必填）。', 'qilingshop'); ?></p></td>
             </tr>
             <tr>
+                <th><?php _e('结算币种', 'qilingshop'); ?></th>
+                <td>
+                    <input type="text" name="paypal_currency" value="<?php echo esc_attr(strtoupper((string) get_option('qilingshop_paypal_currency', 'USD'))); ?>" class="small-text" placeholder="USD">
+                    <p class="description"><?php _e('三位 ISO 币种代码（默认 USD，支持 EUR / GBP / AUD / CAD / HKD / JPY / SGD 等）。若与店铺基准币种一致，将按 1:1 原价直结。', 'qilingshop'); ?></p>
+                </td>
+            </tr>
+            <tr>
                 <th><?php _e('汇率', 'qilingshop'); ?></th>
                 <td><input type="number" step="0.01" name="paypal_rate" value="<?php echo esc_attr(get_option('qilingshop_paypal_rate', 7)); ?>" class="small-text">
-                <p class="description"><?php _e('填7表示1美元=7元人民币', 'qilingshop'); ?></p></td>
+                <p class="description"><?php _e('仅在店铺基准币种与 PayPal 结算币种不同时生效（如 CNY→USD 填 7）。', 'qilingshop'); ?></p></td>
             </tr>
             <tr>
                 <th><?php _e('沙盒模式', 'qilingshop'); ?></th>
@@ -2302,6 +2360,214 @@ class QilingShop_Admin_Settings {
                 <td><input type="url" name="payment_return_url" value="<?php echo esc_attr(get_option('qilingshop_payment_return_url', '')); ?>" class="regular-text" placeholder="<?php echo home_url('/'); ?>"></td>
             </tr>
         </table>
+        <?php
+    }
+
+    /**
+     * 按层级扁平化文章分类列表，便于后台勾选展示。
+     *
+     * @return array<int, array{term: WP_Term, depth: int}>
+     */
+    private function get_hierarchical_post_categories() {
+        if (!taxonomy_exists('category')) {
+            return [];
+        }
+
+        $terms = get_terms([
+            'taxonomy'   => 'category',
+            'hide_empty' => false,
+            'orderby'    => 'name',
+            'order'      => 'ASC',
+        ]);
+
+        if (is_wp_error($terms) || empty($terms)) {
+            return [];
+        }
+
+        $by_parent = [];
+        $term_ids = [];
+        foreach ($terms as $term) {
+            if ($term instanceof WP_Term) {
+                $term_ids[(int) $term->term_id] = true;
+                $by_parent[(int) $term->parent][] = $term;
+            }
+        }
+
+        $result = [];
+        $visited = [];
+        $walk = static function ($parent_id, $depth) use (&$walk, &$by_parent, &$result, &$visited) {
+            if (empty($by_parent[$parent_id]) || $depth > 10) {
+                return;
+            }
+            foreach ($by_parent[$parent_id] as $term) {
+                $tid = (int) $term->term_id;
+                if (isset($visited[$tid])) {
+                    continue;
+                }
+                $visited[$tid] = true;
+                $result[] = [
+                    'term'  => $term,
+                    'depth' => $depth,
+                ];
+                $walk($tid, $depth + 1);
+            }
+        };
+
+        $walk(0, 0);
+
+        // 兜底：若存在孤立父级分类，补充到末尾避免遗漏。
+        foreach ($terms as $term) {
+            if (!$term instanceof WP_Term) {
+                continue;
+            }
+            $tid = (int) $term->term_id;
+            if (!isset($visited[$tid])) {
+                $visited[$tid] = true;
+                $result[] = [
+                    'term'  => $term,
+                    'depth' => isset($term_ids[(int) $term->parent]) ? 1 : 0,
+                ];
+            }
+        }
+
+        return $result;
+    }
+
+    /**
+     * 渲染“不显示虚拟资源的分类”全局配置控件。
+     *
+     * @return void
+     */
+    private function render_excluded_resource_categories_field() {
+        $selected_ids = function_exists('qilingshop_get_excluded_resource_categories')
+            ? qilingshop_get_excluded_resource_categories()
+            : [];
+        $selected_map = array_flip($selected_ids);
+        $categories = $this->get_hierarchical_post_categories();
+        ?>
+        <input type="hidden" name="has_excluded_resource_categories" value="1">
+        <?php if (empty($categories)) : ?>
+            <p class="description"><?php _e('暂无可选的文章分类。', 'qilingshop'); ?></p>
+        <?php else : ?>
+            <div class="qls-category-exclusion-box" id="qls-excluded-categories-box">
+                <div class="qls-category-exclusion-toolbar">
+                    <input
+                        type="search"
+                        id="qls-excluded-cat-search"
+                        class="qls-category-exclusion-search"
+                        placeholder="<?php esc_attr_e('搜索分类名称...', 'qilingshop'); ?>"
+                        aria-label="<?php esc_attr_e('搜索分类名称', 'qilingshop'); ?>"
+                    >
+                    <div class="qls-category-exclusion-meta">
+                        <span class="qls-category-exclusion-count">
+                            <?php _e('已选', 'qilingshop'); ?>
+                            <strong id="qls-excluded-cat-count"><?php echo esc_html((string) count($selected_ids)); ?></strong>
+                            <?php _e('个', 'qilingshop'); ?>
+                        </span>
+                        <button type="button" class="button button-small" id="qls-excluded-cat-clear">
+                            <?php _e('清空选择', 'qilingshop'); ?>
+                        </button>
+                    </div>
+                </div>
+                <div class="qls-category-exclusion-list">
+                    <?php foreach ($categories as $row) : ?>
+                        <?php
+                        $term = $row['term'];
+                        $depth = (int) $row['depth'];
+                        $term_id = (int) $term->term_id;
+                        $is_checked = isset($selected_map[$term_id]);
+                        $term_name_lower = function_exists('mb_strtolower')
+                            ? mb_strtolower((string) $term->name, 'UTF-8')
+                            : strtolower((string) $term->name);
+                        ?>
+                        <label
+                            class="qls-category-exclusion-item<?php echo $is_checked ? ' is-selected' : ''; ?>"
+                            data-name="<?php echo esc_attr($term_name_lower); ?>"
+                            style="--qls-cat-depth: <?php echo esc_attr((string) $depth); ?>;"
+                        >
+                            <input
+                                type="checkbox"
+                                name="excluded_resource_categories[]"
+                                value="<?php echo esc_attr((string) $term_id); ?>"
+                                <?php checked($is_checked); ?>
+                            >
+                            <span class="qls-category-exclusion-name">
+                                <?php if ($depth > 0) : ?>
+                                    <span class="qls-category-exclusion-branch" aria-hidden="true">└</span>
+                                <?php endif; ?>
+                                <?php echo esc_html($term->name); ?>
+                            </span>
+                            <span class="qls-category-exclusion-post-count"><?php echo esc_html((string) (int) $term->count); ?></span>
+                        </label>
+                    <?php endforeach; ?>
+                    <div class="qls-category-exclusion-empty" id="qls-excluded-cat-empty" hidden>
+                        <?php _e('未找到匹配的文章分类', 'qilingshop'); ?>
+                    </div>
+                </div>
+            </div>
+            <p class="description">
+                <?php _e('勾选后的文章分类，其所属文章默认不显示启灵商城虚拟资源板块（含购买框、下载框、侧边栏小工具、独立下载页及列表角标），且不加载相关前端资源。', 'qilingshop'); ?>
+            </p>
+            <script>
+            (function() {
+                var box = document.getElementById('qls-excluded-categories-box');
+                if (!box) return;
+                var searchInput = document.getElementById('qls-excluded-cat-search');
+                var countEl = document.getElementById('qls-excluded-cat-count');
+                var clearBtn = document.getElementById('qls-excluded-cat-clear');
+                var emptyEl = document.getElementById('qls-excluded-cat-empty');
+                var items = Array.prototype.slice.call(box.querySelectorAll('.qls-category-exclusion-item'));
+
+                function syncCount() {
+                    var checkedCount = 0;
+                    items.forEach(function(item) {
+                        var cb = item.querySelector('input[type="checkbox"]');
+                        var checked = Boolean(cb && cb.checked);
+                        item.classList.toggle('is-selected', checked);
+                        if (checked) checkedCount++;
+                    });
+                    if (countEl) {
+                        countEl.textContent = String(checkedCount);
+                    }
+                }
+
+                function filterItems() {
+                    if (!searchInput) return;
+                    var keyword = (searchInput.value || '').trim().toLowerCase();
+                    var visibleCount = 0;
+                    items.forEach(function(item) {
+                        var name = (item.getAttribute('data-name') || '').toLowerCase();
+                        var matched = !keyword || name.indexOf(keyword) !== -1;
+                        item.hidden = !matched;
+                        if (matched) visibleCount++;
+                    });
+                    if (emptyEl) {
+                        emptyEl.hidden = visibleCount > 0;
+                    }
+                }
+
+                box.addEventListener('change', function(e) {
+                    if (e.target && e.target.type === 'checkbox') {
+                        syncCount();
+                    }
+                });
+
+                if (searchInput) {
+                    searchInput.addEventListener('input', filterItems);
+                }
+
+                if (clearBtn) {
+                    clearBtn.addEventListener('click', function() {
+                        items.forEach(function(item) {
+                            var cb = item.querySelector('input[type="checkbox"]');
+                            if (cb) cb.checked = false;
+                        });
+                        syncCount();
+                    });
+                }
+            })();
+            </script>
+        <?php endif; ?>
         <?php
     }
 

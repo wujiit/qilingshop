@@ -148,7 +148,7 @@ class QLS_Blocks {
                         <div class="qls-product-info" style="padding:10px;">
                             <h4 style="margin:0 0 5px; font-size:14px;"><?php echo esc_html($product->title); ?></h4>
                             <div class="price" style="color:#f5222d; font-weight:bold;">
-                                <?php echo (!is_user_logged_in() && get_option('qls_shop_price_login_required', false)) ? esc_html__('登录后查看价格', 'qilingshop') : '¥' . esc_html($price['min']); ?>
+                                <?php echo (!is_user_logged_in() && get_option('qls_shop_price_login_required', false)) ? esc_html__('登录后查看价格', 'qilingshop') : esc_html(qilingshop_format_price($price['min'])); ?>
                             </div>
                         </div>
                     </div>

@@ -23,7 +23,7 @@ class QLS_Shop_Activator {
     /**
      * 数据结构版本
      */
-    const DB_VERSION = '2.3.9';
+    const DB_VERSION = '2.4.0';
 
     /**
      * 升级锁，避免多个请求同时执行 dbDelta 造成重复字段/索引日志。
@@ -52,6 +52,7 @@ class QLS_Shop_Activator {
         self::ensure_review_integrity_schema();
         self::ensure_order_fulfillment_schema();
         self::ensure_order_stock_state_schema();
+        self::ensure_translations_schema();
         self::create_default_options();
         self::create_default_pages();
         self::remove_deprecated_order_success_page();
@@ -112,6 +113,7 @@ class QLS_Shop_Activator {
                     self::ensure_review_integrity_schema();
                     self::ensure_order_fulfillment_schema();
                     self::ensure_order_stock_state_schema();
+                    self::ensure_translations_schema();
                     self::create_default_pages();
                     self::create_default_shipping_companies();
                     self::backfill_legacy_shipments();
@@ -1343,6 +1345,67 @@ class QLS_Shop_Activator {
         $column_exists = $wpdb->get_results("SHOW COLUMNS FROM {$table_orders} LIKE 'is_group_order'");
         if (empty($column_exists)) {
             $wpdb->query("ALTER TABLE {$table_orders} ADD COLUMN is_group_order TINYINT(1) NOT NULL DEFAULT 0 COMMENT '是否团购订单'");
+        }
+
+        // Web 商城多语言译文表（仅用于 Web 前台商品/分类/规格/服务标签展示，不动原表与小程序）
+        $table_translations = $prefix . 'translations';
+        $sql_translations = "CREATE TABLE {$table_translations} (
+            id BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
+            object_type VARCHAR(32) NOT NULL,
+            object_id BIGINT(20) UNSIGNED NOT NULL DEFAULT 0,
+            lang VARCHAR(20) NOT NULL DEFAULT '',
+            source_hash VARCHAR(64) NOT NULL DEFAULT '',
+            payload LONGTEXT DEFAULT NULL,
+            status VARCHAR(20) NOT NULL DEFAULT 'published',
+            updated_by BIGINT(20) UNSIGNED NOT NULL DEFAULT 0,
+            created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+            PRIMARY KEY (id),
+            UNIQUE KEY uniq_object_lang (object_type, object_id, lang),
+            KEY idx_lang_status (lang, status)
+        ) {$charset_collate};";
+        dbDelta($sql_translations);
+    }
+
+    /**
+     * 幂等确保商城 Web 多语言译文表存在。
+     *
+     * @return void
+     */
+    public static function ensure_translations_schema() {
+        global $wpdb;
+        if (!$wpdb || !isset($wpdb->prefix)) {
+            return;
+        }
+
+        $prefix = $wpdb->prefix . QLS_SHOP_TABLE_PREFIX;
+        $table_translations = $prefix . 'translations';
+        $exists = (string) $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $table_translations));
+        if ($exists === $table_translations) {
+            return;
+        }
+
+        $charset_collate = $wpdb->get_charset_collate();
+        require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+        $sql_translations = "CREATE TABLE {$table_translations} (
+            id BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
+            object_type VARCHAR(32) NOT NULL,
+            object_id BIGINT(20) UNSIGNED NOT NULL DEFAULT 0,
+            lang VARCHAR(20) NOT NULL DEFAULT '',
+            source_hash VARCHAR(64) NOT NULL DEFAULT '',
+            payload LONGTEXT DEFAULT NULL,
+            status VARCHAR(20) NOT NULL DEFAULT 'published',
+            updated_by BIGINT(20) UNSIGNED NOT NULL DEFAULT 0,
+            created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+            PRIMARY KEY (id),
+            UNIQUE KEY uniq_object_lang (object_type, object_id, lang),
+            KEY idx_lang_status (lang, status)
+        ) {$charset_collate};";
+        dbDelta($sql_translations);
+
+        if (function_exists('qls_shop_translations')) {
+            qls_shop_translations()->reset_table_cache();
         }
     }
 

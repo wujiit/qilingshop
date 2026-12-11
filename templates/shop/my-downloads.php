@@ -74,7 +74,7 @@ qls_shop_public()->get_shop_header(__('我的下载', 'qilingshop'));
                                         <?php echo esc_html($invoice_status_text); ?>
                                     </span>
                                     <span class="qls-download-meta-text">
-                                        <?php echo esc_html(trim($invoice_type_text . ' · ' . $invoice_title_type_text . '抬头')); ?>
+                                        <?php echo esc_html(trim($invoice_type_text . ' · ' . sprintf(__('%s抬头', 'qilingshop'), $invoice_title_type_text))); ?>
                                     </span>
                                     <?php else: ?>
                                     <span class="qls-download-invoice-chip is-available"><?php _e('支持申请发票', 'qilingshop'); ?></span>

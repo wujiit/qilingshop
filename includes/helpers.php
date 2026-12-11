@@ -218,12 +218,94 @@ function qilingshop_format_points($points, $with_name = true) {
  * @param string $symbol 货币符号
  * @return string
  */
-function qilingshop_format_price($price, $symbol = null) {
+/**
+ * 获取支持的币种配置字典
+ *
+ * @return array<string, array{symbol: string, decimals: int, label: string}>
+ */
+function qilingshop_get_supported_currencies() {
+    $currencies = [
+        'CNY' => ['symbol' => '¥', 'decimals' => 2, 'label' => __('人民币 (CNY ¥)', 'qilingshop')],
+        'USD' => ['symbol' => '$', 'decimals' => 2, 'label' => __('美元 (USD $)', 'qilingshop')],
+        'EUR' => ['symbol' => '€', 'decimals' => 2, 'label' => __('欧元 (EUR €)', 'qilingshop')],
+        'GBP' => ['symbol' => '£', 'decimals' => 2, 'label' => __('英镑 (GBP £)', 'qilingshop')],
+        'JPY' => ['symbol' => '¥', 'decimals' => 0, 'label' => __('日元 (JPY ¥)', 'qilingshop')],
+        'HKD' => ['symbol' => 'HK$', 'decimals' => 2, 'label' => __('港币 (HKD HK$)', 'qilingshop')],
+        'AUD' => ['symbol' => 'A$', 'decimals' => 2, 'label' => __('澳元 (AUD A$)', 'qilingshop')],
+        'CAD' => ['symbol' => 'C$', 'decimals' => 2, 'label' => __('加元 (CAD C$)', 'qilingshop')],
+        'SGD' => ['symbol' => 'S$', 'decimals' => 2, 'label' => __('新加坡元 (SGD S$)', 'qilingshop')],
+        'SAR' => ['symbol' => 'SAR ', 'decimals' => 2, 'label' => __('沙特里亚尔 (SAR)', 'qilingshop')],
+        'AED' => ['symbol' => 'AED ', 'decimals' => 2, 'label' => __('阿联酋迪拉姆 (AED)', 'qilingshop')],
+        'KRW' => ['symbol' => '₩', 'decimals' => 0, 'label' => __('韩元 (KRW ₩)', 'qilingshop')],
+    ];
+
+    return (array) apply_filters('qilingshop_supported_currencies', $currencies);
+}
+
+/**
+ * 获取店铺基准币种代码（默认 CNY）
+ *
+ * @return string 大写三位 ISO 币种代码
+ */
+function qilingshop_get_base_currency() {
+    $code = strtoupper(sanitize_text_field((string) get_option('qilingshop_base_currency', 'CNY')));
+    if (!preg_match('/^[A-Z]{3}$/', $code)) {
+        $code = 'CNY';
+    }
+    return $code;
+}
+
+/**
+ * 获取货币符号
+ *
+ * @param string|null $currency 指定币种代码，留空读取店铺货币符号设置
+ * @return string
+ */
+function qilingshop_get_currency_symbol($currency = null) {
+    if ($currency !== null && $currency !== '') {
+        $code = strtoupper(sanitize_text_field((string) $currency));
+        $supported = qilingshop_get_supported_currencies();
+        if (isset($supported[$code]['symbol'])) {
+            return (string) $supported[$code]['symbol'];
+        }
+        return $code . ' ';
+    }
+
+    $symbol = (string) get_option('qilingshop_currency_symbol', '¥');
+    return $symbol !== '' ? $symbol : '¥';
+}
+
+/**
+ * 获取货币小数位数（识别零小数币种）
+ *
+ * @param string|null $currency 币种代码，留空取店铺基准币种
+ * @return int
+ */
+function qilingshop_get_currency_decimals($currency = null) {
+    $code = $currency !== null && $currency !== ''
+        ? strtoupper(sanitize_text_field((string) $currency))
+        : qilingshop_get_base_currency();
+
+    $zero_decimal = ['BIF', 'CLP', 'DJF', 'GNF', 'JPY', 'KMF', 'KRW', 'MGA', 'PYG', 'RWF', 'UGX', 'VND', 'VUV', 'XAF', 'XOF', 'XPF'];
+    if (in_array($code, $zero_decimal, true)) {
+        return 0;
+    }
+
+    $supported = qilingshop_get_supported_currencies();
+    if (isset($supported[$code]['decimals'])) {
+        return (int) $supported[$code]['decimals'];
+    }
+
+    return 2;
+}
+
+function qilingshop_format_price($price, $symbol = null, $currency = null) {
     if ($symbol === null) {
-        $symbol = get_option('qilingshop_currency_symbol', '¥');
+        $symbol = qilingshop_get_currency_symbol($currency);
     }
     
-    return $symbol . number_format((float) $price, 2, '.', '');
+    $decimals = qilingshop_get_currency_decimals($currency);
+    return $symbol . number_format((float) $price, $decimals, '.', '');
 }
 
 /**
@@ -232,6 +314,15 @@ function qilingshop_format_price($price, $symbol = null) {
  * @param int $user_id 用户 ID，默认当前用户
  * @return float
  */
+function qilingshop_localize_currency_text($text, $currency = null) {
+    $symbol = qilingshop_get_currency_symbol($currency);
+    if ($symbol === '¥') {
+        return (string) $text;
+    }
+
+    return str_replace(['¥', '￥'], $symbol, (string) $text);
+}
+
 function qilingshop_get_user_points($user_id = null) {
     if ($user_id === null) {
         $user_id = get_current_user_id();
@@ -1376,15 +1467,87 @@ function qilingshop_registration_code_confirm_consumption($log_id, $user_id, $me
     return QilingShop_Registration_Code::instance()->confirm_consumption($log_id, $user_id, $message);
 }
 
-function qilingshop_points_resource_enabled($post_id = null) {
-    if ($post_id) {
-        $value = get_post_meta($post_id, '_qilingshop_points_resource_enabled', true);
-        if ($value === '') {
-            return true;
+/**
+ * 清洗不显示虚拟资源板块的文章分类 ID 列表。
+ *
+ * @param array|string $category_ids 原始分类 ID 列表。
+ * @return array<int>
+ */
+function qilingshop_normalize_excluded_resource_categories($category_ids) {
+    if (!is_array($category_ids)) {
+        if (is_string($category_ids) && trim($category_ids) !== '') {
+            $category_ids = explode(',', $category_ids);
+        } elseif (is_numeric($category_ids)) {
+            $category_ids = [$category_ids];
+        } else {
+            return [];
         }
-        return (bool) $value;
     }
-    return true;
+
+    $normalized = [];
+    foreach ($category_ids as $cat_id) {
+        $cat_id = absint($cat_id);
+        if ($cat_id > 0) {
+            $normalized[] = $cat_id;
+        }
+    }
+
+    return array_values(array_unique($normalized));
+}
+
+/**
+ * 获取全局排除显示虚拟资源板块的文章分类 ID 列表。
+ *
+ * @return array<int>
+ */
+function qilingshop_get_excluded_resource_categories() {
+    $raw = get_option('qilingshop_excluded_resource_categories', []);
+    $excluded = qilingshop_normalize_excluded_resource_categories($raw);
+
+    return qilingshop_normalize_excluded_resource_categories(
+        apply_filters('qilingshop_excluded_resource_categories', $excluded)
+    );
+}
+
+/**
+ * 判断文章是否命中全局排除显示虚拟资源的分类。
+ *
+ * @param int $post_id 文章 ID。
+ * @return bool
+ */
+function qilingshop_is_post_in_excluded_resource_category($post_id) {
+    $post_id = absint($post_id);
+    if ($post_id <= 0 || !taxonomy_exists('category')) {
+        return false;
+    }
+
+    $post_type = get_post_type($post_id);
+    if (!$post_type || !is_object_in_taxonomy($post_type, 'category')) {
+        return false;
+    }
+
+    $excluded_categories = qilingshop_get_excluded_resource_categories();
+    if (empty($excluded_categories)) {
+        return false;
+    }
+
+    return has_term($excluded_categories, 'category', $post_id);
+}
+
+function qilingshop_points_resource_enabled($post_id = null) {
+    $post_id = absint($post_id);
+    if ($post_id > 0) {
+        if (qilingshop_is_post_in_excluded_resource_category($post_id)) {
+            return (bool) apply_filters('qilingshop_points_resource_enabled', false, $post_id, 'excluded_category');
+        }
+
+        $value = get_post_meta($post_id, '_qilingshop_points_resource_enabled', true);
+        $enabled = ($value === '') ? true : (bool) $value;
+
+        return (bool) apply_filters('qilingshop_points_resource_enabled', $enabled, $post_id, 'post_meta');
+    }
+
+    return (bool) apply_filters('qilingshop_points_resource_enabled', true, 0, 'default');
 }
 
 /**

@@ -4,6 +4,37 @@
 (function ($) {
     'use strict';
 
+    if (window.qlsShop && window.qlsShop.currentLang && window.qlsShop.ajaxUrl) {
+        $.ajaxPrefilter(function (options) {
+            if (!options.url || options.url.indexOf(window.qlsShop.ajaxUrl) === -1) {
+                return;
+            }
+            if (typeof FormData !== 'undefined' && options.data instanceof FormData) {
+                if (!options.data.has('qls_lang')) {
+                    options.data.append('qls_lang', window.qlsShop.currentLang);
+                }
+                return;
+            }
+            if (typeof options.data === 'string') {
+                if (options.data.indexOf('qls_lang=') === -1) {
+                    options.data += (options.data ? '&' : '') + 'qls_lang=' + encodeURIComponent(window.qlsShop.currentLang);
+                }
+            } else if (!options.data) {
+                options.data = 'qls_lang=' + encodeURIComponent(window.qlsShop.currentLang);
+            }
+        });
+    }
+
+    function getCurrencySymbol() {
+        if (window.qlsShop && window.qlsShop.currencySymbol) {
+            return String(window.qlsShop.currencySymbol);
+        }
+        if (window.qilingshop && window.qilingshop.currencySymbol) {
+            return String(window.qilingshop.currencySymbol);
+        }
+        return '¥';
+    }
+
     function text(key, fallback) {
         var i18n = window.qlsShop && window.qlsShop.i18n ? window.qlsShop.i18n : {};
         return i18n[key] || fallback || key;
@@ -260,12 +291,12 @@
                             var valueHtml = '';
 
                             if (coupon.discount_type === 'fixed') {
-                                valueHtml = '<span class="unit">¥</span><span class="amount">' + parseInt(coupon.discount_value) + '</span>';
+                                valueHtml = '<span class="unit">' + getCurrencySymbol() + '</span><span class="amount">' + parseInt(coupon.discount_value) + '</span>';
                             } else {
                                 valueHtml = '<span class="amount">' + coupon.discount_value + '</span><span class="unit">%</span>';
                             }
 
-                            var conditionText = coupon.min_amount > 0 ? formatText('coupon_min_amount', { currency: '¥', amount: coupon.min_amount }, '满{currency}{amount}可用') : text('coupon_no_threshold', '无门槛');
+                            var conditionText = coupon.min_amount > 0 ? formatText('coupon_min_amount', { currency: getCurrencySymbol(), amount: coupon.min_amount }, '满{currency}{amount}可用') : text('coupon_no_threshold', '无门槛');
                             // 显示不可用原因
                             var reasonHtml = isDisabled && coupon.invalid_reason ? '<div class="coupon-reason" style="color:#f44336;font-size:11px;margin-top:4px;">⚠ ' + coupon.invalid_reason + '</div>' : '';
 
@@ -306,7 +337,7 @@
                             // 更新界面
                             $('#qls-coupon-claim-id').val(claimId);
                             $('#qls-applied-coupon-name').text(name);
-                            $('#qls-applied-coupon-discount').text('-¥' + discount.toFixed(2));
+                            $('#qls-applied-coupon-discount').text('-' + getCurrencySymbol() + discount.toFixed(2));
                             $('#qls-coupon-applied').show();
                             $('#qls-available-coupons').hide();
 
@@ -372,7 +403,7 @@
 
                         $('#qls-coupon-claim-id').val(coupon.claim_id);
                         $('#qls-applied-coupon-name').text(coupon.name);
-                        $('#qls-applied-coupon-discount').text('-¥' + discount.toFixed(2));
+                        $('#qls-applied-coupon-discount').text('-' + getCurrencySymbol() + discount.toFixed(2));
                         $('#qls-coupon-applied').show();
                         $('#qls-available-coupons').hide();
                         $('#qls-coupon-code').val('');
@@ -699,11 +730,16 @@
                 var versions = versionsMap[selectedValue] || [];
 
                 if (versions.length > 0) {
-                    var html = '';
+                    var $container = $versionSelector.find('.qls-version-values').empty();
                     versions.forEach(function (ver, i) {
-                        html += '<span class="qls-version-value' + (i === 0 ? ' active' : '') + '" data-version="' + ver + '">' + ver + '</span>';
+                        var verKey = (ver && typeof ver === 'object') ? (ver.value || ver.label || '') : String(ver || '');
+                        var verLabel = (ver && typeof ver === 'object') ? (ver.label || ver.value || '') : String(ver || '');
+                        var $span = $('<span>', {
+                            'class': 'qls-version-value' + (i === 0 ? ' active' : ''),
+                            'data-version': verKey
+                        }).text(verLabel);
+                        $container.append($span);
                     });
-                    $versionSelector.find('.qls-version-values').html(html);
                     $versionSelector.show();
                 } else {
                     $versionSelector.hide();
@@ -888,14 +924,14 @@
 
                 var hasEffectivePrice = Object.prototype.hasOwnProperty.call(sku, 'effective_price');
                 var price = hasEffectivePrice ? parseFloat(sku.effective_price) : (useNewUserSpecialPrice ? newUserSpecialPrice : basePrice);
-                $('#qls-current-price').text('¥' + this.formatPrice(price));
+                $('#qls-current-price').text(getCurrencySymbol() + this.formatPrice(price));
 
                 if (hasEffectivePrice && price < basePrice) {
-                    $('#qls-original-price').text('¥' + this.formatPrice(basePrice)).show();
+                    $('#qls-original-price').text(getCurrencySymbol() + this.formatPrice(basePrice)).show();
                 } else if (useNewUserSpecialPrice) {
-                    $('#qls-original-price').text('¥' + this.formatPrice(basePrice)).show();
+                    $('#qls-original-price').text(getCurrencySymbol() + this.formatPrice(basePrice)).show();
                 } else if (parseFloat(sku.sale_price) > 0 && parseFloat(sku.price) > parseFloat(sku.sale_price)) {
-                    $('#qls-original-price').text('¥' + this.formatPrice(sku.price)).show();
+                    $('#qls-original-price').text(getCurrencySymbol() + this.formatPrice(sku.price)).show();
                 } else {
                     $('#qls-original-price').hide();
                 }
@@ -938,13 +974,13 @@
                 $('#qls-sku-id').val('');
 
                 if (range.is_range) {
-                    $('#qls-current-price').text('¥' + this.formatPrice(range.min_price) + ' - ¥' + this.formatPrice(range.max_price));
+                    $('#qls-current-price').text(getCurrencySymbol() + this.formatPrice(range.min_price) + ' - ' + getCurrencySymbol() + this.formatPrice(range.max_price));
                 } else if (range.min_price > 0) {
-                    $('#qls-current-price').text('¥' + this.formatPrice(range.min_price));
+                    $('#qls-current-price').text(getCurrencySymbol() + this.formatPrice(range.min_price));
                 } else if (useNewUserSpecialPrice) {
-                    $('#qls-current-price').text('¥' + this.formatPrice(newUserSpecialPrice));
+                    $('#qls-current-price').text(getCurrencySymbol() + this.formatPrice(newUserSpecialPrice));
                 } else {
-                    $('#qls-current-price').text('¥' + this.formatPrice(range.min_price));
+                    $('#qls-current-price').text(getCurrencySymbol() + this.formatPrice(range.min_price));
                 }
 
                 $('#qls-original-price').hide();
@@ -1075,7 +1111,7 @@
                 if (res.success) {
                     var totals = res.data.totals;
                     $('#qls-cart-count').text(totals.total_quantity);
-                    $('#qls-cart-total').text('¥' + totals.total_amount.toFixed(2));
+                    $('#qls-cart-total').text(getCurrencySymbol() + totals.total_amount.toFixed(2));
 
                     // 更新小计 (需要根据新的价格重新计算)
                     location.reload();
@@ -1102,7 +1138,7 @@
 
                     var totals = res.data.totals;
                     $('#qls-cart-count').text(totals.total_quantity);
-                    $('#qls-cart-total').text('¥' + totals.total_amount.toFixed(2));
+                    $('#qls-cart-total').text(getCurrencySymbol() + totals.total_amount.toFixed(2));
                 } else {
                     alert(res.data.message || qlsShop.i18n.error);
                 }
@@ -1118,7 +1154,7 @@
                 if (res.success) {
                     var fee = res.data.shipping_fee;
                     if (fee > 0) {
-                        $('#qls-shipping-fee').text('¥' + parseFloat(fee).toFixed(2));
+                        $('#qls-shipping-fee').text(getCurrencySymbol() + parseFloat(fee).toFixed(2));
                     } else {
                         $('#qls-shipping-fee').text(text('free_shipping', '包邮'));
                     }
@@ -1129,7 +1165,7 @@
                     var pointsDiscount = pointsUsed / pointsRate;
 
                     var total = productTotal + fee - pointsDiscount;
-                    $('#qls-total-amount').text('¥' + Math.max(0, total).toFixed(2));
+                    $('#qls-total-amount').text(getCurrencySymbol() + Math.max(0, total).toFixed(2));
                 }
             });
         },
@@ -1237,11 +1273,11 @@
             } else {
                 // 现金支付模式 - 包含优惠券折扣
                 var total = productTotal + shippingFee - couponDiscount;
-                $('#qls-total-amount').text('¥' + Math.max(0, total).toFixed(2)).css('color', 'var(--qls-danger)');
+                $('#qls-total-amount').text(getCurrencySymbol() + Math.max(0, total).toFixed(2)).css('color', 'var(--qls-danger)');
 
                 // 显示优惠金额提示
                 if (couponDiscount > 0) {
-                    var discountText = formatText('coupon_discount_display', { amount: couponDiscount.toFixed(2) }, '已优惠 ¥{amount}');
+                    var discountText = formatText('coupon_discount_display', { amount: couponDiscount.toFixed(2) }, '已优惠 ' + getCurrencySymbol() + '{amount}');
                     if ($('#qls-coupon-discount-display').length === 0) {
                         $('#qls-total-amount').after('<span id="qls-coupon-discount-display" style="color:#27ae60;font-size:14px;margin-left:10px;">' + discountText + '</span>');
                     } else {
@@ -1769,6 +1805,9 @@
 	                paged: paged || 1,
 	                nonce: qlsShop.nonce
 	            };
+	            if (window.qlsShop && window.qlsShop.currentLang) {
+	                requestData.qls_lang = window.qlsShop.currentLang;
+	            }
 	            if (points) {
 	                requestData.points = points;
 	            }
@@ -1903,7 +1942,7 @@
                 campaign_id: campaignId
             }, function (res) {
                 if (res && res.success) {
-                    self.showToast(formatText('assist_success_cut', { amount: Number(res.data.cut_amount || 0).toFixed(2) }, 'Assist succeeded, saved ¥{amount}'), 'success');
+                    self.showToast(formatText('assist_success_cut', { amount: Number(res.data.cut_amount || 0).toFixed(2) }, 'Assist succeeded, saved ' + getCurrencySymbol() + '{amount}'), 'success');
                     setTimeout(function () {
                         location.reload();
                     }, 800);
@@ -1977,7 +2016,7 @@
                         $('.qls-highlight-field').removeClass('qls-highlight-field');
                     }, 1500);
 
-                    self.showToast('地址已成功识别并填入', 'success');
+                    self.showToast(text('address_parse_success', '地址已成功识别并填入'), 'success');
                 });
             });
 

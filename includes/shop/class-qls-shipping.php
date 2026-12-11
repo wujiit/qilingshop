@@ -266,13 +266,13 @@ class QLS_Shipping {
                 break;
 
             case self::TYPE_FIXED:
-                $desc[] = sprintf(__('运费 ¥%s', 'qilingshop'), number_format($rule->base_fee, 2));
+                $desc[] = qilingshop_localize_currency_text(sprintf(__('运费 ¥%s', 'qilingshop'), number_format($rule->base_fee, 2)));
                 break;
 
             case self::TYPE_WEIGHT:
                 $first_weight = !empty($rule->first_weight) ? $rule->first_weight : ($rule->weight_step > 0 ? $rule->weight_step : 0);
                 $desc[] = sprintf(
-                    __('首重%sg ¥%s，续重每%sg ¥%s', 'qilingshop'),
+                    qilingshop_localize_currency_text(__('首重%sg ¥%s，续重每%sg ¥%s', 'qilingshop')),
                     $first_weight,
                     number_format($rule->base_fee, 2),
                     $rule->weight_step,
@@ -282,7 +282,7 @@ class QLS_Shipping {
         }
 
         if ($rule->free_threshold > 0) {
-            $desc[] = sprintf(__('满¥%s包邮', 'qilingshop'), number_format($rule->free_threshold, 2));
+            $desc[] = qilingshop_localize_currency_text(sprintf(__('满¥%s包邮', 'qilingshop'), number_format($rule->free_threshold, 2)));
         }
 
         return implode('，', $desc);

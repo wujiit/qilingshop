@@ -43,7 +43,7 @@ $points_name = qilingshop_get_points_name();
             </div>
             <div class="qls-stat-content">
                 <span class="qls-stat-label"><?php _e('累计提成', 'qilingshop'); ?></span>
-                <span class="qls-stat-value">¥<?php echo number_format($statistics['total_commission'], 2); ?></span>
+                <span class="qls-stat-value"><?php echo esc_html(qilingshop_format_price($statistics['total_commission'])); ?></span>
             </div>
         </div>
         
@@ -56,7 +56,7 @@ $points_name = qilingshop_get_points_name();
             </div>
             <div class="qls-stat-content">
                 <span class="qls-stat-label"><?php _e('累计销售', 'qilingshop'); ?></span>
-                <span class="qls-stat-value">¥<?php echo number_format($statistics['total_sales'], 2); ?></span>
+                <span class="qls-stat-value"><?php echo esc_html(qilingshop_format_price($statistics['total_sales'])); ?></span>
             </div>
         </div>
         
@@ -69,7 +69,7 @@ $points_name = qilingshop_get_points_name();
             </div>
             <div class="qls-stat-content">
                 <span class="qls-stat-label"><?php _e('本月提成', 'qilingshop'); ?></span>
-                <span class="qls-stat-value">¥<?php echo number_format($statistics['month_commission'], 2); ?></span>
+                <span class="qls-stat-value"><?php echo esc_html(qilingshop_format_price($statistics['month_commission'])); ?></span>
             </div>
         </div>
         
@@ -126,13 +126,13 @@ $points_name = qilingshop_get_points_name();
                             <?php endif; ?>
                         </td>
                         <td class="qls-td-amount">
-                            ¥<?php echo number_format($record->order_amount, 2); ?>
+                            <?php echo esc_html(qilingshop_format_price($record->order_amount)); ?>
                         </td>
                         <td class="qls-td-rate">
                             <?php echo number_format($record->commission_rate, 0); ?>%
                         </td>
                         <td class="qls-td-commission">
-                            <span class="qls-commission-amount">+¥<?php echo number_format($record->commission_amount, 2); ?></span>
+                            <span class="qls-commission-amount">+<?php echo esc_html(qilingshop_format_price($record->commission_amount)); ?></span>
                         </td>
                     </tr>
                     <?php endforeach; ?>

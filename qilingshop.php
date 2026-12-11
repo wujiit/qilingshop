@@ -3,7 +3,7 @@
  * Plugin Name: 启灵商城
  * Plugin URI: https://www.jingxialai.com
  * Description: 启灵主题商城插件，付费资源、vip会员、实物商城等功能。
- * Version: 2.2.8
+ * Version: 2.2.9
  * Author: Summer
  * Author URI: https://www.jingxialai.com
  * Text Domain: qilingshop
@@ -22,7 +22,7 @@ if (!defined('ABSPATH')) {
 /**
  * 插件版本号
  */
-define('QILINGSHOP_VERSION', '2.2.8');
+define('QILINGSHOP_VERSION', '2.2.9');
 
 /**
  * 插件目录路径
@@ -327,7 +327,7 @@ qilingshop_define_tables();
  */
 function qilingshop_get_forced_locale() {
     $locale = (string) get_option('qilingshop_locale', '');
-    $supported_locales = ['zh_CN', 'en_US'];
+    $supported_locales = ['zh_CN', 'zh_TW', 'en_US', 'ja_JP', 'ko_KR', 'fr_FR', 'de_DE', 'es_ES'];
 
     return in_array($locale, $supported_locales, true) ? $locale : '';
 }
@@ -368,6 +368,7 @@ function qilingshop_load_textdomain() {
         }
     }
 
+    unload_textdomain('qilingshop');
     load_plugin_textdomain(
         'qilingshop',
         false,
@@ -375,6 +376,7 @@ function qilingshop_load_textdomain() {
     );
 }
 add_action('init', 'qilingshop_load_textdomain', 0);
+add_action('change_locale', 'qilingshop_load_textdomain', 10);
 
 /**
  * 自动加载类文件
@@ -474,6 +476,7 @@ qilingshop_require_optional_file('miniapp/class-qilingshop-miniapp.php');
 // 电商模块核心类
 require_once QILINGSHOP_PATH . 'includes/shop/class-qls-shop-database.php';
 require_once QILINGSHOP_PATH . 'includes/shop/class-qls-shop-activator.php';
+require_once QILINGSHOP_PATH . 'includes/shop/class-qls-shop-translations.php';
 require_once QILINGSHOP_PATH . 'includes/shop/class-qls-product.php';
 require_once QILINGSHOP_PATH . 'includes/shop/class-qls-category.php';
 require_once QILINGSHOP_PATH . 'includes/shop/class-qls-cart.php';

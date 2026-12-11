@@ -70,7 +70,7 @@ if (!defined('ABSPATH')) {
                 </div>
                 <div class="qls-group-item-info">
                     <h4 class="qls-group-item-title"><?php echo esc_html($group->product_title ?: __('商品已删除', 'qilingshop')); ?></h4>
-                    <div class="qls-group-item-price">¥<?php echo number_format((float) $group->group_price, 2); ?></div>
+                    <div class="qls-group-item-price"><?php echo esc_html(qilingshop_format_price((float) $group->group_price)); ?></div>
                     <div class="qls-group-item-progress">
                         <?php printf(__('%d/%d人', 'qilingshop'), (int) $group->current_size, (int) $group->target_size); ?>
                     </div>

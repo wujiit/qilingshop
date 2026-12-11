@@ -1488,19 +1488,19 @@ class QilingShop_Task_Center {
 
             $order_kind = (string) ( $order->order_type ?? '' ) === 'vip' ? __( 'VIP订单', 'qilingshop' ) : __( '资源订单', 'qilingshop' );
             $title = __( '订单待支付提醒', 'qilingshop' );
-            $content = sprintf(
+            $content = qilingshop_localize_currency_text( sprintf(
                 __( '您的%s（订单号：%s）尚未支付，待支付金额：¥%s。', 'qilingshop' ),
                 $order_kind,
                 $order_no,
                 number_format( $amount, 2, '.', '' )
-            );
+            ) );
             $link = $this->build_resource_vip_pending_order_pay_link( $order );
             $email = $this->get_user_email_by_id( (int) ( $order->user_id ?? 0 ) );
             $subject = sprintf( __( '[%s] 订单待支付提醒', 'qilingshop' ), wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES ) );
             $lines = array(
                 __( '订单类型', 'qilingshop' ) => $order_kind,
                 __( '订单号', 'qilingshop' )   => $order_no,
-                __( '待支付金额', 'qilingshop' ) => '¥' . number_format( $amount, 2, '.', '' ),
+                __( '待支付金额', 'qilingshop' ) => qilingshop_format_price( $amount ),
                 __( '下单时间', 'qilingshop' ) => (string) ( $order->created_at ?? '' ),
                 __( '支付入口', 'qilingshop' ) => $link,
             );
@@ -1567,18 +1567,18 @@ class QilingShop_Task_Center {
             }
 
             $title = __( '充值待支付提醒', 'qilingshop' );
-            $content = sprintf(
+            $content = qilingshop_localize_currency_text( sprintf(
                 __( '您的充值订单（订单号：%s）尚未支付，待支付金额：¥%s。', 'qilingshop' ),
                 $order_no,
                 number_format( $amount, 2, '.', '' )
-            );
+            ) );
             $link = $this->build_recharge_pending_order_pay_link( $order );
             $email = $this->get_user_email_by_id( (int) ( $order->user_id ?? 0 ) );
             $subject = sprintf( __( '[%s] 充值待支付提醒', 'qilingshop' ), wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES ) );
             $lines = array(
                 __( '订单类型', 'qilingshop' ) => __( '积分充值', 'qilingshop' ),
                 __( '订单号', 'qilingshop' )   => $order_no,
-                __( '待支付金额', 'qilingshop' ) => '¥' . number_format( $amount, 2, '.', '' ),
+                __( '待支付金额', 'qilingshop' ) => qilingshop_format_price( $amount ),
                 __( '下单时间', 'qilingshop' ) => (string) ( $order->created_at ?? '' ),
                 __( '支付入口', 'qilingshop' ) => $link,
             );
@@ -1645,11 +1645,11 @@ class QilingShop_Task_Center {
             }
 
             $title = __( '商城订单待支付提醒', 'qilingshop' );
-            $content = sprintf(
+            $content = qilingshop_localize_currency_text( sprintf(
                 __( '您的商城订单（订单号：%s）尚未支付，待支付金额：¥%s。', 'qilingshop' ),
                 $order_no,
                 number_format( $amount, 2, '.', '' )
-            );
+            ) );
             $link = add_query_arg(
                 array(
                     'pay'   => 'shop',
@@ -1662,7 +1662,7 @@ class QilingShop_Task_Center {
             $lines = array(
                 __( '订单类型', 'qilingshop' ) => __( '实物商城订单', 'qilingshop' ),
                 __( '订单号', 'qilingshop' )   => $order_no,
-                __( '待支付金额', 'qilingshop' ) => '¥' . number_format( $amount, 2, '.', '' ),
+                __( '待支付金额', 'qilingshop' ) => qilingshop_format_price( $amount ),
                 __( '下单时间', 'qilingshop' ) => (string) ( $order->created_at ?? '' ),
                 __( '支付入口', 'qilingshop' ) => $link,
             );

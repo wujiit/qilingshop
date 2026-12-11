@@ -462,11 +462,11 @@ class QilingShop_Notifier {
         );
 
         $title = __( '推广佣金到账', 'qilingshop' );
-        $content = sprintf(
+        $content = qilingshop_localize_currency_text( sprintf(
             __( '来源：%s；佣金：¥%s。', 'qilingshop' ),
             $source_label,
             sprintf( '%.2f', (float) $amount )
-        );
+        ) );
 
         $this->send_site_notification( $user_id, $title, $content, 'success', $this->get_account_tab_url( 'qls-invite' ), 'qilingshop_affiliate_commission' );
     }
@@ -518,11 +518,11 @@ class QilingShop_Notifier {
         );
 
         $title = __( '销售提成到账', 'qilingshop' );
-        $content = sprintf(
+        $content = qilingshop_localize_currency_text( sprintf(
             __( '资源：%s；提成：¥%s。', 'qilingshop' ),
             $post_title,
             sprintf( '%.2f', (float) $commission )
-        );
+        ) );
 
         $this->send_site_notification( $author_id, $title, $content, 'success', $this->get_account_tab_url( 'qls-commission' ), 'qilingshop_author_commission' );
     }
@@ -559,12 +559,12 @@ class QilingShop_Notifier {
         );
 
         $title = __( '提现申请已提交', 'qilingshop' );
-        $content = sprintf(
+        $content = qilingshop_localize_currency_text( sprintf(
             __( '申请金额：¥%s；手续费：¥%s；预计到账：¥%s。', 'qilingshop' ),
             sprintf( '%.2f', (float) $amount ),
             sprintf( '%.2f', (float) $fee ),
             sprintf( '%.2f', (float) $actual_amount )
-        );
+        ) );
 
         $this->send_site_notification( $user_id, $title, $content, 'info', $this->get_account_tab_url( 'qls-withdraw' ), 'qilingshop_withdraw_submitted' );
     }
@@ -603,11 +603,11 @@ class QilingShop_Notifier {
         );
 
         $title = __( '提现已打款', 'qilingshop' );
-        $content = sprintf(
+        $content = qilingshop_localize_currency_text( sprintf(
             __( '提现金额：¥%s；到账金额：¥%s。', 'qilingshop' ),
             sprintf( '%.2f', (float) $amount ),
             sprintf( '%.2f', (float) $actual_amount )
-        );
+        ) );
 
         if ( $admin_note !== '' ) {
             $content .= ' ' . sprintf( __( '备注：%s', 'qilingshop' ), (string) $admin_note );
@@ -646,10 +646,10 @@ class QilingShop_Notifier {
         );
 
         $title = __( '提现未通过', 'qilingshop' );
-        $content = sprintf(
+        $content = qilingshop_localize_currency_text( sprintf(
             __( '提现金额：¥%s 已退回至您的可提现余额。', 'qilingshop' ),
             sprintf( '%.2f', (float) $amount )
-        );
+        ) );
 
         if ( $admin_note !== '' ) {
             $content .= ' ' . sprintf( __( '原因：%s', 'qilingshop' ), (string) $admin_note );
@@ -1085,10 +1085,12 @@ class QilingShop_Notifier {
             $scene_key,
             $order,
             __( '订单支付成功', 'qilingshop' ),
-            sprintf(
-                __( '订单号：%1$s；金额：¥%2$s。', 'qilingshop' ),
-                (string) ( $order->order_no ?? '' ),
-                sprintf( '%.2f', (float) ( $order->final_amount ?? 0 ) )
+            qilingshop_localize_currency_text(
+                sprintf(
+                    __( '订单号：%1$s；金额：¥%2$s。', 'qilingshop' ),
+                    (string) ( $order->order_no ?? '' ),
+                    sprintf( '%.2f', (float) ( $order->final_amount ?? 0 ) )
+                )
             ),
             'success'
         );

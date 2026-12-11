@@ -16,7 +16,7 @@ wp_enqueue_script('qls-coupon-selector', QILINGSHOP_URL . 'static/js/coupon-sele
 wp_localize_script('qls-coupon-selector', 'qlsCoupon', [
     'ajaxUrl' => admin_url('admin-ajax.php'),
     'nonce'   => wp_create_nonce('qls_coupon_nonce'),
-    'currency' => '¥',
+    'currency' => function_exists('qilingshop_get_currency_symbol') ? qilingshop_get_currency_symbol() : '¥',
     'i18n' => qilingshop_get_coupon_selector_i18n(),
 ]);
 
@@ -53,7 +53,7 @@ $points_name = qilingshop_get_points_name();
             <span class="qls-balance-value"><?php echo number_format($balance); ?></span>
             <span class="qls-balance-unit"><?php echo esc_html($points_name); ?></span>
             <span class="qls-balance-ratio-tag">
-                <?php echo sprintf(__('1元 = %s %s', 'qilingshop'), qilingshop_get_points_ratio(), $points_name); ?>
+                <?php echo 'CNY' === qilingshop_get_base_currency() ? sprintf(__('1元 = %s %s', 'qilingshop'), qilingshop_get_points_ratio(), $points_name) : sprintf('%s1 = %s %s', esc_html(qilingshop_get_currency_symbol()), qilingshop_get_points_ratio(), esc_html($points_name)); ?>
             </span>
         </div>
         <div class="qls-balance-actions">
@@ -171,7 +171,7 @@ $points_name = qilingshop_get_points_name();
                 <div class="qls-package-item" data-amount="<?php echo esc_attr($pkg['price']); ?>" data-points="<?php echo esc_attr($pkg['points']); ?>">
                     <div class="qls-package-points"><?php echo number_format($pkg['points']); ?></div>
                     <div class="qls-package-unit"><?php echo esc_html($points_name); ?></div>
-                    <div class="qls-package-price">¥<?php echo esc_html($pkg['price']); ?></div>
+                    <div class="qls-package-price"><?php echo esc_html(qilingshop_get_currency_symbol()) . esc_html($pkg['price']); ?></div>
                 </div>
                 <?php endforeach; ?>
             </div>
@@ -181,7 +181,7 @@ $points_name = qilingshop_get_points_name();
             <div class="qls-custom-amount">
                 <label><?php _e('自定义金额', 'qilingshop'); ?></label>
                 <div class="qls-input-group">
-                    <span class="qls-input-prefix">¥</span>
+                    <span class="qls-input-prefix"><?php echo esc_html(qilingshop_get_currency_symbol()); ?></span>
                     <input type="number" id="qls-custom-amount" min="1" placeholder="<?php _e('输入金额', 'qilingshop'); ?>">
                 </div>
             </div>
@@ -419,7 +419,7 @@ $points_name = qilingshop_get_points_name();
         if (couponClaimId && window.currentSelectedCoupon) {
             // 重新计算折扣金额
             var discount = calculateCouponDiscount(window.currentSelectedCoupon, parseFloat(amount) || 0);
-            document.getElementById('qls-recharge-coupon-discount').textContent = '-¥' + discount.toFixed(2);
+            document.getElementById('qls-recharge-coupon-discount').textContent = '-<?php echo esc_js(qilingshop_get_currency_symbol()); ?>' + discount.toFixed(2);
             document.getElementById('qls-recharge-coupon-discount-amount').value = discount;
         }
     }
@@ -457,7 +457,7 @@ $points_name = qilingshop_get_points_name();
                         window.currentSelectedCoupon = coupon;
                         document.getElementById('qls-recharge-coupon-claim-id').value = coupon.claimId;
                         document.getElementById('qls-recharge-coupon-name').textContent = coupon.name;
-                        document.getElementById('qls-recharge-coupon-discount').textContent = '-¥' + discount.toFixed(2);
+                        document.getElementById('qls-recharge-coupon-discount').textContent = '-<?php echo esc_js(qilingshop_get_currency_symbol()); ?>' + discount.toFixed(2);
                         document.getElementById('qls-recharge-coupon-discount-amount').value = discount;
                         // 显示已选优惠券，隐藏触发器
                         document.getElementById('qls-recharge-coupon-trigger').style.display = 'none';

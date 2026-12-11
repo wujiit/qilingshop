@@ -139,7 +139,7 @@ qls_shop_public()->get_shop_header(__('我的订单', 'qilingshop'));
                                             <span class="item-sku"><?php echo esc_html(implode(' / ', (array)$item->sku_attrs)); ?></span>
                                             <?php endif; ?>
                                         </div>
-                                        <span class="item-price">¥<?php echo number_format($item->price, 2); ?></span>
+                                        <span class="item-price"><?php echo esc_html(qilingshop_format_price($item->price)); ?></span>
                                         <span class="item-qty">×<?php echo esc_html($item->quantity); ?></span>
                                     </div>
                                     
@@ -196,7 +196,7 @@ qls_shop_public()->get_shop_header(__('我的订单', 'qilingshop'));
                                     <div class="order-meta">
                                     <div class="order-total">
                                         <?php _e('实付款:', 'qilingshop'); ?> 
-                                        <span class="amount">¥<?php echo number_format($order->final_amount, 2); ?></span>
+                                        <span class="amount"><?php echo esc_html(qilingshop_format_price($order->final_amount)); ?></span>
                                     </div>
 
                                     <?php if ($has_physical_item && in_array((int) $order->status, [1, 2, 3], true)): ?>
@@ -1261,7 +1261,7 @@ jQuery(document).ready(function($) {
         $('#qls-invoice-detail-status').text($btn.attr('data-status-text') || '-');
         $('#qls-invoice-detail-type').text($btn.attr('data-invoice-type') || '-');
         $('#qls-invoice-detail-title').text(titleText);
-        $('#qls-invoice-detail-amount').text('¥' + ($btn.attr('data-amount') || '0.00'));
+        $('#qls-invoice-detail-amount').text(((window.qlsShop && window.qlsShop.currencySymbol) || '¥') + ($btn.attr('data-amount') || '0.00'));
         $('#qls-invoice-detail-contact').text(contact.length ? contact.join(' / ') : '-');
         $('#qls-invoice-detail-requested').text($btn.attr('data-requested-at') || '-');
 

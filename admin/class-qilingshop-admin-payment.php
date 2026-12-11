@@ -88,6 +88,11 @@ class QilingShop_Admin_Payment {
         update_option('qilingshop_paypal_client_id', sanitize_text_field($_POST['paypal_client_id'] ?? ''));
         update_option('qilingshop_paypal_client_secret', sanitize_text_field($_POST['paypal_client_secret'] ?? ''));
         update_option('qilingshop_paypal_webhook_id', sanitize_text_field($_POST['paypal_webhook_id'] ?? ''));
+        $paypal_currency = strtoupper(sanitize_text_field($_POST['paypal_currency'] ?? 'USD'));
+        if (!preg_match('/^[A-Z]{3}$/', $paypal_currency)) {
+            $paypal_currency = 'USD';
+        }
+        update_option('qilingshop_paypal_currency', $paypal_currency);
         update_option('qilingshop_paypal_rate', floatval($_POST['paypal_rate'] ?? 7));
         update_option('qilingshop_paypal_sandbox', isset($_POST['paypal_sandbox']));
 
@@ -342,7 +347,7 @@ class QilingShop_Admin_Payment {
                                     <tr>
                                         <td><strong><?php echo esc_html($lvl->level_name); ?></strong> (ID: <?php echo esc_html($lvl_id); ?>)</td>
                                         <td>¥<?php echo number_format(floatval($lvl->price), 2); ?></td>
-                                        <td><code style="color:#d63638;font-weight:bold;"><?php echo esc_html($price_cents); ?></code> 分</td>
+                                        <td><code style="color:#d63638;font-weight:bold;"><?php echo esc_html($price_cents); ?></code> <?php esc_html_e('分', 'qilingshop'); ?></td>
                                         <td>
                                             <input type="text" name="wechat_prop_vip_mappings[<?php echo esc_attr($lvl_id); ?>]" value="<?php echo esc_attr($current_pid); ?>" style="width:180px;" placeholder="<?php echo esc_attr($default_pid); ?>">
                                             <span class="description"><?php _e('对应微信道具ID', 'qilingshop'); ?></span>
@@ -375,6 +380,10 @@ class QilingShop_Admin_Payment {
                     <tr>
                         <th><?php _e('Webhook ID', 'qilingshop'); ?></th>
                         <td><input type="text" name="paypal_webhook_id" value="<?php echo esc_attr(get_option('qilingshop_paypal_webhook_id')); ?>" class="regular-text"><p class="description"><?php _e('用于官方验签，建议必填。', 'qilingshop'); ?></p></td>
+                    </tr>
+                    <tr>
+                        <th><?php _e('结算币种', 'qilingshop'); ?></th>
+                        <td><input type="text" name="paypal_currency" value="<?php echo esc_attr(strtoupper((string) get_option('qilingshop_paypal_currency', 'USD'))); ?>" class="small-text" placeholder="USD"><p class="description"><?php _e('默认 USD，支持 EUR / GBP / AUD / CAD / JPY 等；与店铺基准币种一致时 1:1 原价直结。', 'qilingshop'); ?></p></td>
                     </tr>
                     <tr>
                         <th><?php _e('汇率', 'qilingshop'); ?></th>

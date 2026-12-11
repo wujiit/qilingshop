@@ -96,7 +96,7 @@ if ($view == 'groups') {
                             <div class="qls-stat-card">
                                 <span class="dashicons dashicons-money-alt"></span>
                                 <div class="stat-info">
-                                    <div class="stat-value">¥<?php echo number_format($total_spent, 2); ?></div>
+                                    <div class="stat-value"><?php echo esc_html(qilingshop_format_price($total_spent)); ?></div>
                                     <div class="stat-label"><?php _e('总消费', 'qilingshop'); ?></div>
                                 </div>
                             </div>
@@ -180,7 +180,7 @@ if ($view == 'groups') {
                                     </div>
                                     <div class="qls-group-item-info">
                                         <h4 class="qls-group-item-title"><?php echo esc_html($group->product_title ?: __('商品已删除', 'qilingshop')); ?></h4>
-                                        <div class="qls-group-item-price">¥<?php echo number_format((float) $group->group_price, 2); ?></div>
+                                        <div class="qls-group-item-price"><?php echo esc_html(qilingshop_format_price((float) $group->group_price)); ?></div>
                                         <div class="qls-group-item-progress">
                                             <?php printf(__('%d/%d人', 'qilingshop'), (int) $group->current_size, (int) $group->target_size); ?>
                                         </div>

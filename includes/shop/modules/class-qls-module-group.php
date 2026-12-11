@@ -290,11 +290,11 @@ class QLS_Module_Group extends QLS_Module_Base {
                 <div class="qls-grp-bottom">
                     <div class="qls-grp-price-box">
                         <div class="qls-grp-price">
-                            <span class="symbol">¥</span>
-                            <span class="num"><?php echo number_format($group_price, 2); ?></span>
+                            <span class="symbol"><?php echo esc_html(qilingshop_get_currency_symbol()); ?></span>
+                            <span class="num"><?php echo number_format($group_price, qilingshop_get_currency_decimals()); ?></span>
                         </div>
                         <?php if ($atts['show_original_price'] === 'yes'): ?>
-                        <div class="qls-grp-original">¥<?php echo number_format($product->min_price ?? $product->price, 2); ?></div>
+                        <div class="qls-grp-original"><?php echo esc_html(qilingshop_format_price($product->min_price ?? $product->price)); ?></div>
                         <?php endif; ?>
                     </div>
                     

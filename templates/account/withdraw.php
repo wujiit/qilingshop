@@ -62,9 +62,9 @@ $account_types = [
     <div class="qls-withdraw-balance">
         <div class="qls-balance-card">
             <div class="qls-balance-label"><?php _e('可提现余额', 'qilingshop'); ?></div>
-            <div class="qls-balance-amount">¥<?php echo number_format($withdrawable, 2); ?></div>
+            <div class="qls-balance-amount"><?php echo esc_html(qilingshop_format_price($withdrawable)); ?></div>
             <div class="qls-balance-note">
-                <?php printf(__('最低提现金额：¥%s', 'qilingshop'), number_format($min_amount, 2)); ?>
+                <?php echo esc_html(qilingshop_localize_currency_text(sprintf(__('最低提现金额：¥%s', 'qilingshop'), number_format($min_amount, 2)))); ?>
                 <?php if ($fee_rate > 0): ?>
                     | <?php printf(__('手续费：%s%%', 'qilingshop'), $fee_rate); ?>
                 <?php endif; ?>
@@ -79,7 +79,7 @@ $account_types = [
         <form id="qls-withdraw-form">
             <div class="qls-form-row">
                 <label><?php _e('提现金额', 'qilingshop'); ?></label>
-                <input type="number" name="amount" id="withdraw-amount" step="0.01" min="<?php echo $min_amount; ?>" max="<?php echo $withdrawable; ?>" placeholder="<?php printf(__('最低 %s 元', 'qilingshop'), $min_amount); ?>" required>
+                <input type="number" name="amount" id="withdraw-amount" step="0.01" min="<?php echo $min_amount; ?>" max="<?php echo $withdrawable; ?>" placeholder="<?php echo esc_attr('CNY' === qilingshop_get_base_currency() ? sprintf(__('最低 %s 元', 'qilingshop'), $min_amount) : '>= ' . qilingshop_format_price($min_amount)); ?>" required>
                 <span class="qls-fee-preview"></span>
             </div>
             <div class="qls-form-row">
@@ -105,7 +105,7 @@ $account_types = [
     </div>
     <?php elseif ($withdrawable > 0): ?>
     <div class="qls-withdraw-notice">
-        <p><?php printf(__('可提现余额不足，最低提现金额为 ¥%s', 'qilingshop'), number_format($min_amount, 2)); ?></p>
+        <p><?php echo esc_html(qilingshop_localize_currency_text(sprintf(__('可提现余额不足，最低提现金额为 ¥%s', 'qilingshop'), number_format($min_amount, 2)))); ?></p>
     </div>
     <?php else: ?>
     <div class="qls-withdraw-notice">
@@ -126,9 +126,9 @@ $account_types = [
         <div class="qls-withdraw-item">
             <div class="qls-withdraw-info">
                 <div class="qls-withdraw-amount">
-                    ¥<?php echo number_format($record->amount, 2); ?>
+                    <?php echo esc_html(qilingshop_format_price($record->amount)); ?>
                     <?php if ($record->fee > 0): ?>
-                        <small class="qls-fee">(<?php printf(__('手续费：¥%s', 'qilingshop'), number_format($record->fee, 2)); ?>)</small>
+                        <small class="qls-fee">(<?php echo esc_html(qilingshop_localize_currency_text(sprintf(__('手续费：¥%s', 'qilingshop'), number_format($record->fee, 2)))); ?>)</small>
                     <?php endif; ?>
                 </div>
                 <div class="qls-withdraw-account">
@@ -196,7 +196,7 @@ jQuery(function($) {
         var fee = amount * feeRate / 100;
         var actual = amount - fee;
         if (fee > 0) {
-            $('.qls-fee-preview').text('<?php echo esc_js(__('手续费：¥', 'qilingshop')); ?>' + fee.toFixed(2) + '<?php echo esc_js(__('，实际到账：¥', 'qilingshop')); ?>' + actual.toFixed(2));
+            $('.qls-fee-preview').text('<?php echo esc_js(qilingshop_localize_currency_text(__('手续费：¥', 'qilingshop'))); ?>' + fee.toFixed(2) + '<?php echo esc_js(qilingshop_localize_currency_text(__('，实际到账：¥', 'qilingshop'))); ?>' + actual.toFixed(2));
         } else {
             $('.qls-fee-preview').text('');
         }

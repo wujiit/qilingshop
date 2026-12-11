@@ -209,7 +209,7 @@ $balance_sources = ['withdraw', 'commission', 'author_commission', 'qls_group_re
                 </div>
                 <div class="qls-points-meta">
                     <?php if ($is_balance_source): ?>
-                        <span><?php echo sprintf(__('可提现余额：¥%s', 'qilingshop'), number_format((float) $log->balance_after, 2)); ?></span>
+                        <span><?php echo esc_html(qilingshop_localize_currency_text(sprintf(__('可提现余额：¥%s', 'qilingshop'), number_format((float) $log->balance_after, 2)))); ?></span>
                     <?php else: ?>
                         <span><?php echo sprintf(__('余额：%s %s', 'qilingshop'), number_format((float) $log->balance_after, 0), $points_name); ?></span>
                     <?php endif; ?>
