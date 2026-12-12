@@ -138,10 +138,10 @@
 
 如果您需要获取商业授权、申请教育/公益免费授权，或加入站长交流群交流技术：
 
-* 🌐 **官方网站**：[qiling.jingxialai.com](https://qiling.jingxialai.com/)
-* 🖥️ **在线演示**：[demo.jingxialai.com](https://demo.jingxialai.com/)
-* 📚 **官方文档**：[www.jingxialai.com/docs/qiling](https://www.jingxialai.com/docs/qiling)
-* 💬 **官方 QQ 交流群**：`16966111`
+* **官方网站**：[qiling.jingxialai.com](https://qiling.jingxialai.com/)
+* **官方文档**：[www.jingxialai.com/docs/qiling](https://www.jingxialai.com/docs/qiling)
+* **官方 QQ 交流群**：`16966111`
+* **联系邮箱**：`iticu@qq.com`
 
 ---
 
