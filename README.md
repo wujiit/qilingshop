@@ -114,7 +114,7 @@
 如果您需要咨询技术问题、反馈建议或加入站长交流群交流技术：
 
 * 🌐 **官方网站**：[qiling.jingxialai.com](https://qiling.jingxialai.com/)
-* 🖥️ **在线演示**：[demo.jingxialai.com](https://demo.jingxialai.com/)
+* 📧 **联系邮箱**：`iticu@qq.com`
 * 📚 **官方文档**：[www.jingxialai.com/docs/qiling](https://www.jingxialai.com/docs/qiling)
 * 💬 **官方 QQ 交流群**：`16966111`
 

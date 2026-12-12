@@ -114,7 +114,7 @@ Whether you are building a **digital download portal, paid knowledge site, softw
 For technical inquiries, feedback, or community discussions:
 
 * 🌐 **Official Website**: [qiling.jingxialai.com](https://qiling.jingxialai.com/)
-* 🖥️ **Live Demo**: [demo.jingxialai.com](https://demo.jingxialai.com/)
+* 📧 **Email**: `iticu@qq.com`
 * 📚 **Documentation**: [www.jingxialai.com/docs/qiling](https://www.jingxialai.com/docs/qiling)
 * 💬 **Official QQ Group**: `16966111`
 
